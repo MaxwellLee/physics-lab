@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111b">
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="style.css">
+  <title>力的合成与平衡 · 物理实验室</title>
+  <script src="app.bundle.js" defer></script>
+</head>
+<body>
+  <header class="mast"><div class="frame mast-inner">
+    <a class="brand" href="../../index.html"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>物理实验室</a>
+    <span class="mast-divider" aria-hidden="true"></span><span class="subject">高中物理 / 力学</span>
+    <a class="back" href="../../index.html">返回实验库 <span aria-hidden="true">↗</span></a>
+  </div></header>
+  <main class="frame">
+    <div class="intro"><div><p class="book"><span aria-hidden="true">▤</span> 人教版 · 必修第一册 · 第三章</p><h1>力的合成与平衡</h1></div>
+      <button id="info" class="quiet"><span class="info-icon" aria-hidden="true">i</span> 模型说明</button>
+    </div>
+    <nav id="chapters" class="chapters" aria-label="学习分类"></nav>
+    <div class="layout">
+      <aside class="library"><div class="library-head"><h2>本节题目</h2><span id="count"></span></div>
+        <div id="lesson-list" class="lesson-list" aria-label="题目选择"></div>
+        <label class="mobile-choose">选择题目<select id="mobile-lesson"></select></label>
+      </aside>
+      <article class="bench">
+        <header class="lesson-head"><div><p id="source" class="source"></p><h2 id="title"></h2><p id="question" class="question"></p></div>
+          <div class="view-control"><button id="predict" aria-pressed="false">先猜再看</button><label><span class="sr">画面布局</span><select id="view"><option value="both">双图对照</option><option value="scene">只看装置</option><option value="graph">只看力图</option></select></label></div>
+        </header>
+        <div id="modes" class="modes" aria-label="解法或观察对象"></div>
+        <section class="controls" aria-label="演示控制">
+          <div class="range-group"><label for="parameter" id="control-name"></label><output for="parameter" id="value"></output>
+            <input type="range" id="parameter" min="0" max="1000" step="1" value="0">
+            <div class="ends"><span id="low"></span><span id="high"></span></div></div>
+          <div class="transport"><button id="play" class="primary"><span aria-hidden="true">▶</span> 播放</button><button id="reverse" aria-pressed="false">倒放</button>
+            <button id="speed" aria-label="切换播放速度">1×</button><button id="reset">复位</button></div>
+          <button id="pin" class="pin" aria-pressed="false">定格对比</button>
+        </section>
+        <div class="extra-controls" id="extra" hidden></div>
+        <div class="diagrams" id="diagrams" data-view="both">
+          <section class="pane apparatus"><div class="pane-head"><h3><i class="pane-dot"></i>实验装置</h3><label class="toggle"><input id="vectors" type="checkbox" checked>受力箭头</label></div>
+            <canvas id="apparatus" width="440" height="284" aria-label="可拖动的实验装置，也可通过下方滑块操作"></canvas>
+          </section>
+          <section class="pane graph"><div class="pane-head"><h3><i class="pane-dot"></i><span id="graph-title">受力图</span></h3>
+            <button id="trace" class="small-button" aria-pressed="false">显示轨迹</button></div>
+            <canvas id="graph" width="440" height="284" aria-label="随装置同步变化的力图"></canvas>
+            <div class="prediction-panel" id="prediction-panel" hidden><div id="prediction-slot"></div><button id="reveal">揭晓力图</button></div>
+          </section>
+        </div>
+        <p class="instruction"><span aria-hidden="true">↳</span><span id="action"></span></p>
+        <section class="readings" id="readings" aria-label="当前读数"></section>
+        <p id="note" class="observation"></p>
+        <div class="study">
+          <section class="quiz" id="quiz"><h3>先猜一猜</h3><p id="quiz-question"></p><div id="answers"></div><p id="feedback" role="status"></p></section>
+          <details id="solution"><summary>解题步骤<span aria-hidden="true"></span></summary><ol id="steps"></ol><p id="working" hidden></p></details>
+        </div>
+        <div class="pager"><button id="prev">← 上一题</button><button id="next">下一题 →</button></div>
+      </article>
+    </div>
+  </main>
+  <dialog id="notes"><div class="dialog-head"><h2>模型说明</h2><button id="close" aria-label="关闭说明">×</button></div>
+    <p>依据人教版《普通高中教科书 物理 必修第一册》第三章。题目旁标有教材印刷页码或《共点力静态、动态平衡问题》讲义例号。教材只给示意图时，界面的重力、长度等数值为教学设定。标注“改编”或“变式”的题目用于改变条件后再练习。</p>
+    <h3>如何读图</h3><p>装置图按教学尺寸绘制。箭头表示力，方向沿真实作用方向。每题的力图采用固定的牛顿标尺，可用格子比较同题各位置的力。装置上的物体尺寸与力图的标尺各自独立。</p>
+    <h3>何时可以用平衡条件</h3><p>同一物体上几个力的作用点相同，或作用线交于一点，称为共点力。合力为零，物体能保持静止或匀速直线运动。缓慢调节的题按一连串平衡位置近似，播放速度只改变观察快慢。</p>
+    <p>轻绳只承受拉力。光滑表面的支持力垂直接触面。将断、将滑、接触力降为零等临界题演示到题设边界。除题中另行说明，重力直接给定，需换算时取 g = 10 N/kg。</p>
+  </dialog>
+  <noscript>请启用 JavaScript 以操作实验装置。</noscript>
+</body>
+</html>

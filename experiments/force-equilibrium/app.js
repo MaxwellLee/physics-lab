@@ -1,0 +1,291 @@
+import { chapters, lessons, inputFor } from './lessons.js';
+import { solve, clamp, format, colors, length } from './model.js';
+import { apparatus, drawApparatus } from './apparatus.js';
+import { construction, prepare, drawChart } from './chart.js';
+import { W, H, begin, disc, textAt } from './drawing.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('apparatus'), graph = $('graph');
+const lastLesson = new Map();
+let topic, mode, value, splitY, pinned, cache, track, current, layout;
+let playing=false, reverse=false, speed=1, stamp=0, animation=0, drag=null;
+let forceLabels=[], valueSpans=[];
+let predicting=false;
+const button=(label,fn)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;
+};
+function element(tag,content) {const el=document.createElement(tag);el.textContent=content;return el;}
+function range() {return inputFor(topic,mode);}
+function quantity(v) {const unit=range()[3];return format(v,unit==='°'?2:1)+(unit==='°'?'':' ')+unit;}
+function chartTitle() {
+  if(topic.id==='spaceLamp')return topic.modes[mode];
+  return ({free:'受力图',balance:'力的首尾相接图',sum:'力的合成图',split:'力的分解图',pair:'相互作用力',function:'手力随方向的变化',lines:'力的作用线'})[current.graph];
+}
+function syncPlay(){
+  $('play').innerHTML=playing?'<span aria-hidden="true">Ⅱ</span> 暂停':'<span aria-hidden="true">▶</span> 播放';
+  $('play').setAttribute('aria-label',playing?'暂停演示':'播放演示');
+  $('reverse').setAttribute('aria-pressed',String(reverse));$('speed').textContent=speed+'×';
+}
+function stop(){
+  playing=false;stamp=0;cancelAnimationFrame(animation);syncPlay();
+}
+function tick(now) {
+  if(!playing)return;
+  if(!stamp)stamp=now;
+  const dt=Math.min(.15,(now-stamp)/1000);stamp=now;
+  const [lo,hi]=range();
+  value=clamp(value+(reverse?-1:1)*(hi-lo)*dt*speed/9,lo,hi);
+  render();
+  if((reverse&&value<=lo)||(!reverse&&value>=hi))stop();
+  else animation=requestAnimationFrame(tick);
+}
+function setValue(v, snap=false) {
+  const [lo,hi]=range();
+  value=clamp(v,lo,hi);
+  if(snap){
+    if(topic.id==='minPull'&&Math.abs(value-topic.critical)<.55)value=topic.critical;
+    if(topic.id==='rubber'&&Math.abs(value-10)<.13)value=10;
+    if(topic.id==='vBoards'&&mode&&Math.abs(value-30)<.5)value=30;
+  }
+  render();
+}
+function resetInputs() {
+  stop();const [, ,initial]=range();value=initial;splitY=6;pinned=null;reverse=false;speed=1;
+  track=[];syncPlay();syncPin();
+}
+function navigate(id){
+  if(topic?.id===id)return;
+  location.hash=id;
+}
+function selectFromUrl(){
+  const id=location.hash.slice(1);const item=lessons.find(l=>l.id===id)||lessons[0];
+  if(topic?.id===item.id)return;
+  setPrediction(false,false);
+  topic=item;mode=0;drag=null;stage.classList.remove('dragging');resetInputs();
+  lastLesson.set(topic.chapter,topic.id);
+  $('source').textContent=topic.source;$('title').textContent=topic.title;$('question').textContent=topic.question;
+  $('action').textContent=topic.action;
+  const group=lessons.filter(l=>l.chapter===topic.chapter);
+  $('count').textContent=group.length+' 题';
+  $('chapters').replaceChildren(...chapters.map((c,i)=>{
+    const b=button('',()=>navigate(lastLesson.get(i)||lessons.find(l=>l.chapter===i).id));
+    b.innerHTML='<span class="num">'+String(i+1).padStart(2,'0')+'</span><span>'+c+'</span>';
+    b.setAttribute('aria-current',String(topic.chapter===i));return b;
+  }));
+  $('lesson-list').replaceChildren(...group.map(l=>{
+    const b=button('',()=>navigate(l.id));b.append(element('b',l.title),element('small',l.method));
+    b.setAttribute('aria-current',String(topic.id===l.id));return b;
+  }));
+  $('mobile-lesson').replaceChildren(...group.map(l=>new Option(l.title,l.id,false,l.id===topic.id)));
+  $('prev').disabled=topic===lessons[0];$('next').disabled=topic===lessons.at(-1);
+  $('solution').open=false;$('steps').replaceChildren(...topic.steps.map(text=>element('li',text)));
+  const q=topic.quiz;
+  $('quiz-question').textContent=q[0];$('feedback').textContent='';
+  $('answers').replaceChildren(...q.slice(1,-2).map((label,i)=>button(label,()=>{
+    const ok=i===q.at(-2);
+    [...$('answers').children].forEach((b,j)=>{b.className=j===i?(ok?'correct':'wrong'):'';b.setAttribute('aria-pressed',String(j===i));});
+    $('feedback').textContent=(ok?'答对了。':'再想一想。')+q.at(-1);
+  })));
+  $('view').value='both';$('diagrams').dataset.view='both';$('vectors').checked=true;
+  $('trace').setAttribute('aria-pressed','false');
+  rebuild();
+}
+function changeMode(i) {
+  if(mode===i)return;
+  stop();mode=i;drag=null;pinned=null;track=[];
+  if(topic.ranges||topic.id==='rubber')value=topic.id==='rubber'?0:range()[2];
+  syncPin();rebuild();
+}
+function rebuild() {
+  cache=prepare(topic,mode);
+  cache.geometry=cache.motion.map(s=>apparatus(s).h);
+  $('modes').hidden=!topic.modes;
+  $('modes').replaceChildren(...(topic.modes||[]).map((name,i)=>{
+    const b=button(name,()=>changeMode(i));b.setAttribute('aria-pressed',String(mode===i));return b;
+  }));
+  const [lo,hi]=range();
+  $('control-name').textContent=topic.controls?.[mode]||topic.control;
+  $('low').textContent=quantity(lo);$('high').textContent=quantity(hi);
+  const extra=$('extra');extra.replaceChildren();
+  if(topic.id==='split'&&!mode){
+    const label=element('label','第一分力向上的分量');label.htmlFor='split-y';
+    const input=document.createElement('input');input.type='range';input.id='split-y';input.min='0';input.max='10';input.step='.1';input.value=String(splitY);
+    const output=element('output',format(splitY)+' N');output.id='split-output';
+    input.addEventListener('input',()=>{stop();splitY=Number(input.value);render();});
+    extra.append(label,input,output);
+  }
+  if(topic.id==='minPull')extra.append(button('定位到垂直于绳',()=>{stop();setValue(topic.critical);}));
+  if(topic.id==='vBoards'&&mode)extra.append(button('定位到两板开始同转',()=>{stop();setValue(30);}));
+  extra.hidden=!extra.children.length;
+  forceLabels=[];valueSpans=[];
+  render();
+  const varying=cache.path.some(p=>Math.hypot(p.x-cache.path[0].x,p.y-cache.path[0].y)>.01);
+  $('trace').hidden=!varying||current.graph==='function'||current.graph==='lines';
+  updateTraceLabel();
+  stage.style.touchAction=layout.h?'none':'pan-y';
+  $('graph-title').textContent=chartTitle();
+}
+function makeReadings(s) {
+  const names=s.readings.map(r=>r.name);
+  if(names.length===forceLabels.length&&names.every((name,i)=>name===forceLabels[i]))return;
+  forceLabels=names;valueSpans=[];
+  $('readings').replaceChildren(...s.readings.map(r=>{
+    const container=element('div','');container.className='readout';
+    const f=[...s.forces,...s.parts].find(f=>f.name===r.name);
+    container.style.setProperty('--key',f?.color||({'静摩擦力 f':colors.opposing,'支持力 N':colors.support,'摩擦上限':colors.sum}[r.name])||colors.sum);
+    const label=element('small','');label.append(element('i',''),document.createTextNode(r.name));
+    if(f){const symbol=element('span',f.symbol);symbol.className='force-symbol';label.append(symbol);}
+    const num=element('strong','');container.append(label,num,element('em',r.unit));valueSpans.push(num);return container;
+  }));
+}
+function render() {
+  current=solve(topic.id,value,mode,splitY);layout=apparatus(current);
+  const [lo,hi]=range();
+  $('parameter').value=String(Math.round(1000*(value-lo)/(hi-lo)));
+  $('parameter').setAttribute('aria-valuetext',quantity(value));$('value').textContent=quantity(value);
+  if($('split-y')){$('split-y').value=String(splitY);$('split-output').textContent=format(splitY)+' N';}
+  $('note').textContent=current.note;
+  const eq=$('working');
+  eq.textContent=workedExample(current);eq.hidden=!eq.textContent;
+  makeReadings(current);current.readings.forEach((r,i)=>valueSpans[i].textContent=format(r.value,2));
+  const a=begin(stage);if(a){
+    drawApparatus(a,current,layout,$('vectors').checked&&!predicting);
+    if(pinned){
+      const ghost=apparatus(pinned),p=ghost.h||ghost.body;
+      disc(a,p,11,null,'#99a9b3',1);
+      textAt(a,'定格',p.x+10,p.y+16,'#b3c0ca',10,'left',true);
+    }
+  }
+  const g=begin(graph);if(g){
+    const trace=$('trace').getAttribute('aria-pressed')==='true';
+    drawChart(g,current,cache,trace,pinned);
+    if(trace&&topic.id==='split'&&!mode){
+      const last=track.at(-1),p=construction(current).vertex;
+      if(!last||length({x:last.x-p.x,y:last.y-p.y})>.05){
+        track.push(p);if(track.length>500)track.shift();
+      }
+      g.save();g.setLineDash([3,4]);g.strokeStyle=colors.sum;g.lineWidth=1.5;g.beginPath();
+      track.forEach((v,i)=>{const xy=cache.project(v);i?g.lineTo(xy.x,xy.y):g.moveTo(xy.x,xy.y);});g.stroke();g.restore();
+    }
+  }
+}
+function workedExample(s){
+  const force=i=>format(length(s.forces[i]),2)+' N';
+  switch(s.id){
+    case 'knot': return 'θ = '+format(s.theta)+'°。斜绳 T = 40 / cos θ = '+force(0)+'，横绳 F = 40 tan θ = '+force(1)+'。';
+    case 'breakKnot': return '斜绳 T = √(40² + '+format(s.v)+'²) N = '+force(0)+'。到 50 N 时，横绳为 30 N。';
+    case 'wallBall': return '斜面支持力 = G / cos θ = '+force(0)+'，挡板支持力 = G tan θ = '+force(1)+'。';
+    case 'connected': return s.mode?'中绳拉力 = √(横绳拉力² + 单球重力²) = '+force(0)+'。':'上绳拉力 = 20 / cos θ = '+force(0)+'，横绳拉力 = 20 tan θ = '+force(1)+'。';
+    case 'pulleyRod': return '杆力 / OB = 绳力 / BA = 球重 / AO = 10 N/m。当前杆力 '+force(0)+'，绳力 '+force(1)+'。';
+    case 'vBoards': {
+      const a=180-s.leftAngle,b=s.rightAngle;
+      return '左、右支持力分别偏离竖直 α = '+format(a)+'°、β = '+format(b)+'°。左板力 = G sin β / sin(α + β) = '+force(0)+'，右板力 = G sin α / sin(α + β) = '+force(1)+'。';
+    }
+    case 'minPull':return '手力仰角 φ = '+format(s.v,2)+'°。F = 3 / cos(φ − θ) N = '+force(1)+'。θ 是悬线与竖直方向的夹角。';
+    default:return '';
+  }
+}
+function syncPin(){
+  $('pin').setAttribute('aria-pressed',String(!!pinned));$('pin').textContent=pinned?'清除定格':'定格对比';
+}
+function updateTraceLabel(){
+  const active=$('trace').getAttribute('aria-pressed')==='true';
+  $('trace').textContent=(active?'隐藏':'显示')+(topic.id==='vBoards'?'辅助线':'轨迹');
+}
+function setPrediction(on,redraw=true){
+  predicting=on;
+  const panel=$('prediction-panel'),quiz=$('quiz'),study=$('solution').parentElement;
+  if(on){
+    stop();$('view').value='both';$('diagrams').dataset.view='both';
+    $('prediction-slot').append(quiz);$('feedback').textContent='';
+    for(const answer of $('answers').children){answer.className='';answer.removeAttribute('aria-pressed');}
+  }else study.insertBefore(quiz,$('solution'));
+  panel.hidden=!on;study.hidden=on;$('readings').hidden=on;$('note').hidden=on;
+  $('graph').style.visibility=on?'hidden':'';$('graph').setAttribute('aria-hidden',String(on));
+  $('vectors').disabled=on;$('trace').disabled=on;$('view').disabled=on;
+  $('predict').setAttribute('aria-pressed',String(on));$('predict').textContent=on?'结束预测':'先猜再看';
+  if(redraw)render();
+}
+function canvasPoint(e) {
+  const r=stage.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
+}
+function canDrag(p) {
+  if(!layout.h)return false;
+  if(Math.hypot(p.x-layout.h.x,p.y-layout.h.y)<=26)return true;
+  if(topic.id==='movingRamp'){
+    const {base,tip}=layout;
+    return p.x>=tip.x&&p.x<=base.x&&p.y>=tip.y+(p.x-tip.x)*.75&&p.y<=base.y+5;
+  }
+  return false;
+}
+stage.addEventListener('pointerdown',e=>{
+  if(e.button!==0||drag)return;
+  const p=canvasPoint(e);
+  if(topic.id==='monkey'){
+    if(p.x>54&&p.x<324&&p.y>29&&p.y<95)changeMode(1);
+    else if(p.x>160&&p.x<286&&p.y>=95&&p.y<218)changeMode(0);
+    return;
+  }
+  if(topic.id==='stack'&&p.x>146&&p.x<254&&p.y>125&&p.y<204){
+    changeMode(p.y<162?0:1);return;
+  }
+  if(topic.id==='connected'&&Math.hypot(p.x-layout.b.x,p.y-layout.b.y)<20){changeMode(0);return;}
+  if(!canDrag(p))return;
+  stop();drag={pointer:e.pointerId,dx:layout.h.x-p.x,dy:layout.h.y-p.y,start:p,moved:false};
+  stage.setPointerCapture(e.pointerId);stage.classList.add('dragging');e.preventDefault();
+});
+stage.addEventListener('pointermove',e=>{
+  const p=canvasPoint(e);
+  if(!drag){stage.style.cursor=canDrag(p)?'grab':(['monkey','stack','connected'].includes(topic.id)?'pointer':'default');return;}
+  if(e.pointerId!==drag.pointer)return;
+  if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<2)return;
+  drag.moved=true;
+  p.x+=drag.dx;p.y+=drag.dy;
+  if(topic.id==='split'&&!mode){
+    splitY=clamp((layout.body.y-p.y)/13,0,10);setValue((layout.body.x-p.x)/13);return;
+  }
+  let best=Infinity,index=0;
+  cache.geometry.forEach((h,i)=>{
+    const d=(h.x-p.x)**2+(h.y-p.y)**2;if(d<best){best=d;index=i;}
+  });
+  setValue(cache.motion[index].v,true);
+});
+function release(){drag=null;stage.classList.remove('dragging');stage.style.cursor='';}
+stage.addEventListener('lostpointercapture',release);
+stage.addEventListener('pointercancel',release);
+stage.addEventListener('pointerup',e=>{
+  const selectLower=topic.id==='connected'&&!mode&&drag?.pointer===e.pointerId&&!drag.moved;
+  if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+  release();if(selectLower)changeMode(1);
+});
+$('play').onclick=()=>{
+  if(playing){stop();return;}
+  const [lo,hi]=range();if(!reverse&&value>=hi)value=lo;if(reverse&&value<=lo)value=hi;
+  stamp=0;playing=true;syncPlay();animation=requestAnimationFrame(tick);
+};
+$('reverse').onclick=()=>{reverse=!reverse;syncPlay();};
+$('speed').onclick=()=>{const speeds=[.5,1,2];speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];syncPlay();};
+$('reset').onclick=()=>{resetInputs();render();};
+$('pin').onclick=()=>{pinned=pinned?null:current;syncPin();render();};
+$('trace').onclick=()=>{const b=$('trace');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));track=[];updateTraceLabel();render();};
+$('view').onchange=()=>{$('diagrams').dataset.view=$('view').value;render();};
+$('predict').onclick=()=>setPrediction(!predicting);
+$('reveal').onclick=()=>{setPrediction(false);$('predict').focus();};
+$('vectors').onchange=()=>render();
+$('parameter').oninput=e=>{stop();const [lo,hi]=range();setValue(lo+(hi-lo)*Number(e.target.value)/1000,true);};
+$('parameter').onkeydown=e=>{
+  const k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','End','Home'].includes(k))return;
+  e.preventDefault();stop();const [lo,hi]=range(),step=hi-lo<=15?.1:1;
+  if(k==='Home'||k==='End')setValue(k==='Home'?lo:hi);
+  else setValue(value+(['ArrowLeft','ArrowDown'].includes(k)?-1:1)*step*(e.shiftKey?5:1));
+};
+$('mobile-lesson').onchange=e=>navigate(e.target.value);
+$('prev').onclick=()=>navigate(lessons[lessons.indexOf(topic)-1].id);
+$('next').onclick=()=>navigate(lessons[lessons.indexOf(topic)+1].id);
+$('info').onclick=()=>{stop();$('notes').showModal();};$('close').onclick=()=>$('notes').close();
+$('notes').addEventListener('click',e=>{if(e.target===$('notes')){const r=$('notes').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('notes').close();}});
+window.addEventListener('hashchange',selectFromUrl);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+selectFromUrl();
+new ResizeObserver(()=>{if(topic)render();}).observe($('diagrams'));
