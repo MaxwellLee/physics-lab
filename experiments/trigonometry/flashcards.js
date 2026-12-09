@@ -43,7 +43,7 @@ function card(state, label, question, answer) {
     state.flipped +
     '">' +
     '<span class="deck-rotor">' +
-    face('front', label, question, '点卡片看答案', state.flipped) +
+    face('front', '题目 · ' + label, question, '点卡片看答案', state.flipped) +
     face('back', '答案', answer, '点卡片回题面', !state.flipped) +
     '</span></button>'
   );

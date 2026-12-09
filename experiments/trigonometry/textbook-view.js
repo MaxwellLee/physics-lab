@@ -150,7 +150,7 @@ function legend(g, trace, hasReference) {
     out += text(
       g.right,
       y,
-      g.physical ? '◇ 教材观测' : trace === 'dots' ? '五个关键点' : '自己记下的点',
+      g.physical ? '◇ 教材观测' : trace === 'dots' ? '函数曲线与五个关键点' : '自己记下的点',
       'end',
       g.physical ? warm : curve
     );
@@ -306,9 +306,9 @@ export function createTextbookDrawing(element) {
       let out = legend(g, s.trace, hasReference) + axes(step, g);
       rig = g.physical ? springDiagram(g) : null;
       if (rig) out += rig.svg;
-      if (s.trace === 'line') {
+      if (s.trace === 'line' || (!g.physical && s.trace === 'dots')) {
         out += '<g fill="none" clip-path="url(#textbook-plot-clip)">';
-        if (hasReference)
+        if (hasReference && s.trace === 'line')
           out +=
             '<path d="' +
             polyline(g, (x) => waveValue(x, step.model)) +
@@ -361,9 +361,6 @@ export function createTextbookDrawing(element) {
       py = g.py(y);
     nodes.pen.setAttribute('cx', n(px));
     nodes.pen.setAttribute('cy', n(py));
-    const isKeyPoint =
-      g.physical || s.trace !== 'dots' || fivePoints(model).some((point) => Math.abs(point.x - x) < 1e-8);
-    nodes.pen.setAttribute('visibility', isKeyPoint ? 'visible' : 'hidden');
     for (const [key, value] of [
       ['x1', px],
       ['x2', px],

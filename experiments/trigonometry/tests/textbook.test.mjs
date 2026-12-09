@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../lessons.js';
 import { textbookCourse, waveValue, fivePoints, formatPi, springModel, springSamples } from '../textbook.js';
+import { createTextbookDrawing } from '../textbook-view.js';
 
 const pi = Math.PI;
 function close(actual, expected) {
@@ -53,6 +54,23 @@ test('five landmarks reproduce both rows of table 5.6-1, including the translate
   close(waveValue(start.x, positivePhase), 0);
   close(waveValue(peak.x, positivePhase), 0.5);
   assert.equal(formatPi(0.1), '0.1');
+});
+
+test('five-point mode draws the sine curve with five landmarks and a visible pen between them', () => {
+  const step = textbookCourse.steps.find((item) => item.parameter === 'points');
+  const pen = { setAttribute(key, value) { this[key] = value; } };
+  const svg = {
+    getBoundingClientRect: () => ({ width: 900 }),
+    setAttribute() {},
+    querySelector: (id) => id === '#textbook-pen' ? pen : { setAttribute() {} },
+  };
+  const plot = createTextbookDrawing(svg);
+  const position = 1.587;
+  plot.draw({ trace: 'dots', position }, step);
+  assert.match(svg.innerHTML, /<path d="M[^"]+L[^"]+" stroke="var\(--plot-curve\)"/);
+  assert.equal((svg.innerHTML.match(/data-textbook-x=/g) || []).length, 5);
+  assert.notEqual(pen.visibility, 'hidden');
+  assert.ok(Math.abs(pen.cy - plot.geometry().py(waveValue(position, step.model))) < 0.001);
 });
 
 test('the 13 observations on page 242 stay separate from the model predictions on page 243', () => {
