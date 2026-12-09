@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09121a">
+  <meta name="description" content="转动单位圆上的小灯，亲手描出三角函数图像，学习公式与周期运动。">
+  <title>三角函数实验室 · 物理实验室</title>
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.bundle.js"></script>
+</head>
+<body>
+  <header class="sitebar">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>物理实验室</a>
+    <span class="breadcrumb">／　数学实验</span>
+    <a class="back" href="../../index.html">← 返回实验库</a>
+  </header>
+  <main>
+    <div class="heading">
+      <div><p class="chapter">人教 A 版<span></span>必修第一册 · 第五章</p>
+        <h1>三角函数实验室</h1>
+        <p class="subtitle" id="subtitle">转动轮边的小灯，在记录纸上画出它的高低。</p>
+      </div>
+      <nav id="lessons" aria-label="选择课程">
+        <button data-lesson="0" aria-pressed="true"><b>01</b> 转轮画图</button>
+        <button data-lesson="1" aria-pressed="false"><b>02</b> 找角与公式</button>
+        <button data-lesson="2" aria-pressed="false"><b>03</b> 轮子与时间</button>
+      </nav>
+    </div>
+
+    <div class="workspace">
+      <section class="instrument card" aria-labelledby="stage-title">
+        <div class="stage-head">
+          <div class="title-with-mark"><span class="mark" aria-hidden="true"></span><h2 id="stage-title">单位圆与函数图像</h2></div>
+          <div id="functions" class="segmented" role="group" aria-label="选取读数">
+            <button data-kind="sin" aria-pressed="true">正弦 <i>sin</i></button>
+            <button data-kind="cos" aria-pressed="false">余弦 <i>cos</i></button>
+            <button data-kind="tan" aria-pressed="false">正切 <i>tan</i></button>
+          </div>
+          <span id="wheel-equation" class="equation" hidden></span>
+        </div>
+        <svg id="drawing" role="img" aria-label="可拖动的单位圆与函数记录纸" viewBox="0 0 900 326">
+          <defs>
+            <radialGradient id="disc-glow" cx=".44" cy=".43" r=".7"><stop stop-color="#183e46"/><stop offset="1" stop-color="#0e232d"/></radialGradient>
+            <linearGradient id="fill-wave" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#57dbcf" stop-opacity=".22"/><stop offset="1" stop-color="#57dbcf" stop-opacity="0"/></linearGradient>
+          </defs>
+          <g id="paper"></g><g id="path-layer"></g><g id="live-layer"></g>
+        </svg>
+        <div class="readouts">
+          <div><span id="read-key-a">转过的角 θ</span><strong id="read-a"></strong></div>
+          <div><span id="read-key-b">左右 · cos θ</span><strong id="read-b"></strong></div>
+          <div><span id="read-key-c">高低 · sin θ</span><strong id="read-c"></strong></div>
+        </div>
+        <section class="wheel-panel" id="wheel-panel" hidden aria-label="转轮参数，每次改变一项">
+          <div class="params">
+            <label>轮子半径 <b id="radius-out"></b><input id="radius" type="range" min="1" max="3" step=".5" value="2"></label>
+            <label>一圈用时 <b id="period-out"></b><input id="period" type="range" min="4" max="12" step="1" value="8"></label>
+            <label>起始角 <b id="phase-out"></b><input id="phase" type="range" min="0" max="270" step="90" value="0"></label>
+          </div>
+        </section>
+        <div class="controls">
+          <div class="slider-line"><label for="position" id="position-label">转动指针</label><output for="position" id="position-text"></output>
+            <input id="position" type="range" min="0" max="360" step="0.1" value="120" aria-label="转动指针">
+          </div>
+          <div class="transport">
+            <button id="play" class="primary">▶ 播放</button><button id="reverse" aria-pressed="false">↶ 倒放</button>
+            <div class="steps"><button id="back-step" aria-label="退 15 度">−15°</button><button id="next-step" aria-label="进 15 度">+15°</button></div>
+            <button id="speed" aria-label="切换播放速度">1×</button><button id="reset">↺ 复位</button>
+          </div>
+        </div>
+        <div class="plot-tools">
+          <div class="plot-option"><label for="trace">记录方式</label><select id="trace"><option value="line">连续画线</option><option value="dots">十二等分描点</option><option value="manual">自己记点</option></select></div>
+          <button id="record">＋ 记下这一点</button>
+          <div id="angle-options" class="angle-options">
+            <label class="sr" for="window">观察的转角范围</label><select id="window" title="观察的转角范围"><option value="0">0° 至 360°</option><option value="-360">−360° 至 0°</option><option value="360">360° 至 720°</option></select>
+            <button id="unit" aria-label="角度和弧度切换">角度 °</button>
+          </div>
+        </div>
+        <div id="record-list" class="record-list" hidden></div>
+      </section>
+
+      <aside class="lesson card" aria-labelledby="task-title">
+        <div class="lesson-heading"><div class="title-with-mark"><span class="book-icon" aria-hidden="true">▤</span><h2>课堂任务</h2></div>
+          <div class="task-picker"><span id="progress" aria-hidden="true"></span><select id="task-picker" aria-label="选择课堂任务"></select></div>
+        </div>
+        <div id="step-nav" class="step-nav" aria-label="切换课堂任务"></div>
+        <div class="lesson-body" id="lesson-body"></div>
+        <div class="lesson-foot"><button id="previous">← 上一步</button><button id="next" class="accent-button">下一步 →</button></div>
+      </aside>
+    </div>
+
+    <details class="notes card" id="notes"><summary><span>▧</span> 课堂笔记与教材对应 <i>⌄</i></summary><div id="notes-body"></div></details>
+  </main>
+</body>
+</html>
