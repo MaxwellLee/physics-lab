@@ -1,3 +1,4 @@
+import { methodChart } from './method-scenes.js';
 import { solve, colors, length, format } from './model.js';
 import { inputFor, criticalAngle } from './lessons.js';
 import { rodPoints } from './apparatus.js';
@@ -28,6 +29,10 @@ export function construction(s) {
       const tip=plus(tail,f);stroke(tail,tip,f);tail=tip;
     }
     vertex=strokes[0].b;
+  }
+  if(s.graph==='chain'){
+    stroke(origin,s.total,s.total,'result');
+    vertex=s.total;
   }
   return {strokes,vertex};
 }
@@ -155,5 +160,6 @@ export function drawChart(ctx,s,cache,trace,pinned){
     line(ctx,plus(q,along),plus(plus(q,along),across),colors.sum,1.3);
     line(ctx,plus(plus(q,along),across),plus(q,across),colors.sum,1.3);
   }
+  methodChart(ctx,s,cache);
   placeLabels(ctx,labels);
 }

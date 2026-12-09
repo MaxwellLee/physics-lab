@@ -1,17 +1,9 @@
+import { solveExtra } from './extra-equilibrium.js';
+import { solveTextbook } from './textbook-exercises.js';
 import { criticalAngle } from './lessons.js';
 
-export const rad = degrees => degrees * Math.PI / 180;
-export const deg = radians => radians * 180 / Math.PI;
-export const sin = a => Math.sin(rad(a));
-export const cos = a => Math.cos(rad(a));
-export const tan = a => Math.tan(rad(a));
-export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-export const length = a => Math.hypot(a.x, a.y);
-export const colors = {
-  weight: '#a4470b', support: '#006b59', pull: '#075f9d', other: '#6b4599',
-  opposing: '#a42e51', sum: '#795815', guide: '#587387'
-};
-export const format = (value, digits = 1) => Number(value.toFixed(digits)).toString().replace('-', '−');
+import { rad, deg, sin, cos, tan, clamp, length, colors, format } from "./vector-math.js";
+export { rad, deg, sin, cos, tan, clamp, length, colors, format };
 
 function force(name, symbol, x, y, color) {
   return { name, symbol, x, y, color };
@@ -45,7 +37,7 @@ export function solve(id, v, mode = 0, splitY = 6) {
     case 'sofa':
       s.forces = [normal(0, 100), weight(100), applied(v, 0), friction(-v, 0)];
       s.graph = 'free';
-      s.note = v >= 40 ? '恰好达到最大静摩擦力，沙发处在将滑边界。' : '水平方向上，地面摩擦力随手的推力一同改变。';
+      s.note = '竖直方向始终有 N = G = 100 N，图中用固定箭头表示地面的总支持力。'+(v >= 40 ? '推到 40 N 时，静摩擦力恰好达到上限。' : '水平方向的静摩擦力与推力等大反向。');
       break;
     case 'rampBody':
     case 'tiltLimit':
@@ -81,7 +73,7 @@ export function solve(id, v, mode = 0, splitY = 6) {
       const T = 10 / cos(v / 2);
       s.forces = [pull(-T * sin(v / 2), 10, '左绳拉力', 'T₁'), second(T * sin(v / 2), 10, '右绳拉力', 'T₂'), weight(20)];
       s.parts = s.forces.slice(0, 2); s.graph = 'sum';
-      s.note = '两根绳各提供 10 N 的竖直分力，每绳 T = 10 / cos(夹角的一半)。';
+        s.note = '结论法：合力固定且两分力等大时，夹角越大，每个分力越大。这里每绳 T = 10 / cos(夹角的一半)。';
       break;
     }
     case 'split':
@@ -130,6 +122,10 @@ export function solve(id, v, mode = 0, splitY = 6) {
       s.forces = [pull(-horizontal, 40, '斜绳拉力', 'T'), second(horizontal, 0, '横绳拉力', 'F'), force('下绳拉力', 'T₀', 0, -40, colors.weight)];
       if (mode === 1) {
         s.parts = [second(-horizontal, 0, '斜绳水平分力', 'Tₓ'), normal(0, 40, '斜绳竖直分力', 'Tᵧ')]; s.graph = 'split';
+      }
+      if(id==='knot'&&mode===2){
+        s.note=v===0?'横绳拉力降为零。上下两个力各为 40 N，此时用二力平衡。':'遮住一根力，看另两根力之间的角。T / sin 90° = F / sin '+format(180-v)+'° = 40 N / sin '+format(90+v)+'°。';
+        break;
       }
       s.note = id === 'breakKnot' && v >= 30 ? '断绳临界：斜绳 50 N，横绳 30 N，下绳 40 N。' : '斜绳的竖直分力是 40 N，横绳与斜绳的水平分力等大反向。';
       break;
@@ -181,7 +177,7 @@ export function solve(id, v, mode = 0, splitY = 6) {
       // OB = 1.6 m, OA = 2 m, G = 20 N. Similar triangles give R / OB = T / AB = G / OA.
       const dx = -1.6 * c, dy = 2 - 1.6 * t;
       s.forces = [normal(16 * c, 16 * t, '杆推球', 'R'), pull(10 * dx, 10 * dy, '绳拉球', 'T'), weight(20)];
-      s.note = 'OB = 1.6 m，OA = 2 m，杆力恒为 16 N。当前 AB = ' + format(Math.hypot(dx, dy), 2) + ' m。';
+      s.note = 'OB = 1.6 m，OA = 2 m，杆力恒为 16 N。当前 AB = ' + format(Math.hypot(dx, dy), 2) + ' m。换看拉绳的人：向左走时绳子向上提人的分力变小，地面对人的支持力增大。';
       break;
     }
     case 'vBoards': {
@@ -194,6 +190,43 @@ export function solve(id, v, mode = 0, splitY = 6) {
         '两板一起转，支持力夹角固定为 ' + format(R - L) + '°，力三角形的移动顶点沿圆弧变化。';
       break;
     }
+    case 'springPair': {
+      const tension=10/c;
+      s.extension=tension/100;
+      s.springLength=0.30+s.extension;
+      s.forces=[pull(-tension*t,10,'左弹簧拉力','T左'),second(tension*t,10,'右弹簧拉力','T右'),weight(20)];
+      s.readings=[data('单根弹力',tension),data('伸长量',s.extension*100,'cm'),data('当前长度',s.springLength*100,'cm')];
+      s.note='弹簧原长 30 cm。尺上读当前长度，再减掉原长，就得到伸长量。';
+      break;
+    }
+    case 'lamiRing': {
+      const left=180-v,right=60-v;
+      const leftT=10*sin(150-v)/sin(120),rightT=v===90?0:10*cos(v)/sin(120);
+      s.forces=[pull(leftT*cos(left),leftT*sin(left),'左绳拉力','T左'),second(rightT*cos(right),rightT*sin(right),'右绳拉力','T右'),
+        force('下绳拉力','T下',0,-10,colors.weight)];
+      s.note=v===90?'右绳刚好卸载，左绳竖直，独自承担 10 N；此时按二力平衡判断。':
+        '把三个力的尾端放在绳结上看夹角。左绳力配“右、下”两力的夹角，右绳力配“左、下”两力的夹角。';
+      break;
+    }
+    case 'rampPush': {
+      const slope=30,n=20*cos(slope)+v*sin(slope),f=10-v*cos(slope);
+      s.slopeF=f;
+      s.forces=mode?[normal(0,60,'地面支持力'),weight(60),applied(v,0),friction(-v,0)]:
+        [normal(-n*sin(slope),n*cos(slope),'坡面支持力'),weight(20),applied(v,0),friction(f*cos(slope),f*sin(slope))];
+      s.note=mode?'把箱、坡一起圈住，地面一直托住 60 N。手向右推多大，地面就向左抵住多大。':
+        Math.abs(f)<0.01?'沿坡的推力分量恰好抵住重力分量，坡面摩擦力为零。':
+        (f>0?'箱子有下滑趋势，摩擦沿坡向上。':'箱子有上滑趋势，摩擦沿坡向下。')+' 推力约为 11.55 N 时换向。';
+      break;
+    }
+    case 'spaceSlope': {
+      const perpendicular=10*cos(30),f=5*Math.SQRT2;
+      s.forces=mode?[normal(0,perpendicular,'支持力'),force('重力垂直坡面分量','G⊥',0,-perpendicular,colors.weight)]:
+        [applied(5,0),force('重力沿坡分量','G∥',0,-5,colors.weight),force('滑动摩擦力','f',-5,5,colors.opposing)];
+      s.readings=[data('横向拉力',5),data('坡面支持力',perpendicular),data('滑动摩擦力',f)];
+      s.note=mode?'沿垂直坡面的方向看：支持力与重力的垂直坡面分量等大反向，手的拉力和摩擦力在这个方向的分量为零。':
+        '在坡面内看：手横拉、重力分量向坡底，二者的合力沿对角线；滑动摩擦力正好沿相反方向。';
+      break;
+    }
     case 'minPull': {
       const F = 3 / cos(v - criticalAngle);
       s.forces = [pull(-F * c, 5 - F * t, '悬绳拉力', 'T'), applied(F * c, F * t), weight(5)];
@@ -201,7 +234,7 @@ export function solve(id, v, mode = 0, splitY = 6) {
       s.note = Math.abs(v - criticalAngle) < 0.12 ? '找到最小值。手力垂直于绳，F = 3 N。' : '转动手力，绳的方向固定。手力垂直于绳时最省力。';
       break;
     }
-    default: throw new Error('未知实验 ' + id);
+    default: if(!solveTextbook(s)&&!solveExtra(s))throw new Error('未知实验 ' + id);
   }
   if (!s.readings.length) {
     const list = s.graph === 'pair' || (!s.equilibrium && s.parts.length) ? s.parts : s.forces;

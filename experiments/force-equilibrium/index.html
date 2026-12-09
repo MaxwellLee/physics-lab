@@ -13,12 +13,10 @@
   <header class="mast"><div class="frame mast-inner">
     <a class="brand" href="../../index.html"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>物理实验室</a>
     <span class="mast-divider" aria-hidden="true"></span><span class="subject">高中物理 / 力学</span>
+    <button id="info" class="quiet"><span class="info-icon" aria-hidden="true">i</span> 模型说明</button>
     <a class="back" href="../../index.html">返回实验库 <span aria-hidden="true">↗</span></a>
   </div></header>
   <main class="frame">
-    <div class="intro"><div><p class="book"><span aria-hidden="true">▤</span> 人教版 · 必修第一册 · 第三章</p><h1>力的合成与平衡</h1></div>
-      <button id="info" class="quiet"><span class="info-icon" aria-hidden="true">i</span> 模型说明</button>
-    </div>
     <nav id="chapters" class="chapters" aria-label="学习分类"></nav>
     <div class="layout">
       <aside class="library"><div class="library-head"><h2>本节题目</h2><span id="count"></span></div>
@@ -26,7 +24,7 @@
         <label class="mobile-choose">选择题目<select id="mobile-lesson"></select></label>
       </aside>
       <article class="bench">
-        <header class="lesson-head"><div><p id="source" class="source"></p><h2 id="title"></h2><p id="question" class="question"></p></div>
+        <header class="lesson-head"><div><h1 id="title"></h1><p id="question" class="question"></p></div>
           <div class="view-control"><button id="predict" aria-pressed="false">先猜再看</button><label><span class="sr">画面布局</span><select id="view"><option value="both">双图对照</option><option value="scene">只看装置</option><option value="graph">只看力图</option></select></label></div>
         </header>
         <div id="modes" class="modes" aria-label="解法或观察对象"></div>
@@ -39,6 +37,7 @@
           <button id="pin" class="pin" aria-pressed="false">定格对比</button>
         </section>
         <div class="extra-controls" id="extra" hidden></div>
+        <div id="lamp-views" class="modes lamp-views" aria-label="吊灯观察视角" hidden></div>
         <div class="diagrams" id="diagrams" data-view="both">
           <section class="pane apparatus"><div class="pane-head"><h3><i class="pane-dot"></i>实验装置</h3><label class="toggle"><input id="vectors" type="checkbox" checked>受力箭头</label></div>
             <canvas id="apparatus" width="440" height="284" aria-label="实验装置。圆柄标出可拖的位置，也可使用参数滑块" aria-describedby="action"></canvas>
@@ -56,12 +55,27 @@
           <section class="quiz" id="quiz"><h3>先猜一猜</h3><p id="quiz-question"></p><div id="answers"></div><p id="feedback" role="status"></p></section>
           <details id="solution"><summary>解题步骤<span aria-hidden="true"></span></summary><ol id="steps"></ol><p id="working" hidden></p></details>
         </div>
+        <details id="transfer" hidden><summary id="transfer-title"></summary><p id="transfer-question"></p><details><summary>看解答<span aria-hidden="true"></span></summary><p id="transfer-answer"></p></details><a id="transfer-link" href="#slideHeight" hidden>打开滑梯实验 →</a></details>
         <div class="pager"><button id="prev">← 上一题</button><button id="next">下一题 →</button></div>
       </article>
     </div>
   </main>
   <dialog id="notes"><div class="dialog-head"><h2>模型说明</h2><button id="close" aria-label="关闭说明">×</button></div>
-    <p>依据人教版《普通高中教科书 物理 必修第一册》第三章。题目旁标有教材印刷页码或《共点力静态、动态平衡问题》讲义例号。教材只给示意图时，界面的重力、长度等数值为教学设定。标注“改编”或“变式”的题目用于改变条件后再练习。</p>
+    <p>依据人教版《普通高中教科书 物理 必修第一册》第三章。课堂拓展题选自《共点力静态、动态平衡问题》讲义或由其中例题改编。教材只给示意图时，界面的重力、长度等数值为教学设定。</p>
+    <details id="method-map"><summary>按讲义的十类题型找实验<span aria-hidden="true"></span></summary>
+      <ol>
+        <li>合成法 · <a href="#knot">横绳拉住重物</a></li>
+        <li>正交分解法 · <a href="#slideHeight">确定滑梯高度</a></li>
+        <li>矢量三角形法 · <a href="#wallNet">网兜里的足球</a></li>
+        <li>整体法与隔离法 · <a href="#connected">两球与三绳</a>、<a href="#wedgeRange">静摩擦与推力范围</a></li>
+        <li>动态平衡的解析法 · <a href="#rampPush">摩擦力换向</a>、<a href="#clothesline">光滑挂钩</a></li>
+        <li>动态平衡的图解法 · <a href="#turnStop">缓缓放平挡板</a>、<a href="#minPull">手力的最小值</a></li>
+        <li>辅助圆法 · <a href="#vBoards">转动 V 形挡板</a></li>
+        <li>正弦定理与拉密定理 · <a href="#lamiRing">转动双绳吊环</a></li>
+        <li>相似三角形法 · <a href="#pulleyRod">用绳拉起杆端小球</a></li>
+        <li>空间平衡 · <a href="#spaceLamp">三绳吊灯</a>、<a href="#spaceSlope">斜面上的对角线运动</a></li>
+      </ol>
+    </details>
     <h3>如何读图</h3><p>圆柄标出可以抓住的部位。装置图按教学尺寸绘制，绳拉力沿绳，光滑面的支持力从接触处垂直于接触面，重力画在重心。右侧力图把箭头平移，方便比较和首尾拼接。每题的力图采用固定的牛顿标尺，可用格子比较同题各位置的力。装置上的物体尺寸与力图的标尺各自独立。</p>
     <h3>何时可以用平衡条件</h3><p>同一物体上几个力的作用点相同，或作用线交于一点，称为共点力。合力为零，物体能保持静止或匀速直线运动。缓慢调节的题按一连串平衡位置近似，播放速度只改变观察快慢。</p>
     <p>轻绳只承受拉力。光滑表面的支持力垂直接触面。将断、将滑、接触力降为零等临界题演示到题设边界。除题中另行说明，重力直接给定，需换算时取 g = 10 N/kg。</p>

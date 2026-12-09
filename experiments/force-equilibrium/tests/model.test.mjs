@@ -1,3 +1,5 @@
+import './lamp.test.mjs';
+import './teaching-methods.test.mjs';
 import assert from 'node:assert/strict';
 import { chapters, lessons, inputFor, criticalAngle } from '../lessons.js';
 import { solve, resultant, length, sin, cos, rad } from '../model.js';
@@ -9,7 +11,7 @@ const mag=(s,i)=>length(s.forces[i]);
 const sumZero=forces=>near(length(resultant(forces)),0);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const ropeInputs=['pulleyRod','knot','breakKnot','connected','wallNet','rubber','bucket','tow','uniform','minPull'];
-const contactExamples=['sofa','stack','rampBody','tiltLimit','uniform','wallBall','wallNet','movingRamp','vBoards','connected','minPull','monkey'];
+const contactExamples=['stack','rampBody','tiltLimit','uniform','wallBall','wallNet','movingRamp','vBoards','connected','minPull','monkey'];
 let tested=0, states=0;
 assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
 for(let i=0;i<chapters.length;i++)assert.ok(lessons.filter(l=>l.chapter===i).length>=3);
@@ -38,6 +40,12 @@ for(const l of lessons){
       if(g.ropeStart&&distance(g.h,g.ropeStart)>45){
         const mid={x:(g.h.x+g.ropeStart.x)/2,y:(g.h.y+g.ropeStart.y)/2};
         assert.equal(gripAt(l.id,g,mid),'h',l.id+' exposed rope accepts a grip');
+      }
+      if(l.id==='sofa'){
+        const idle=solve('sofa',0);
+        assert.deepEqual(origins[0],forceOrigins(idle,apparatus(idle))[0]);
+        near(s.forces[0].x,0);near(s.forces[0].y,100);
+        near(s.forces[3].x,-v);
       }
       if(contactExamples.includes(l.id)){
         const moment=s.forces.reduce((total,f,i)=>{
@@ -106,6 +114,18 @@ for(const l of lessons){
     tested++;
   }
 }
+for(const v of [0,2,4,8]){
+  const s=solve('removeForce',v),total=resultant(s.forces);
+  near(total.x,-v);near(total.y,0);near(resultant(s.forces.slice(1)).x,-8);
+}
+for(const h of [.6,2.4,4.2]){
+  const s=solve('slideHeight',h),total=resultant(s.forces);
+  near(total.x,s.total.x);near(total.y,s.total.y);assert.equal(s.equilibrium,h===2.4);
+}
+for(const F of [58,80,102])near(solve('wedgeRange',F,1).forces[4].x,80-F);
+for(const v of [0,4,8]){const s=solve('clothesline',v,1);near(mag(s,0),mag(s,1));}
+near(mag(solve('turnStop',90),1),0);
+near(mag(solve('turnStop',30),0),10);
 near(mag(solve('breakKnot',30),0),50);
 near(mag(solve('breakKnot',30),1),30);
 near(length(resultant(solve('resultant',180).parts)),8);

@@ -1,5 +1,9 @@
+import { extraGeometry, drawExtraScene } from './extra-equilibrium.js';
+import { methodGeometry, drawMethodScene } from './method-scenes.js';
+import { textbookGeometry, drawTextbook } from './textbook-exercises.js';
 import { colors, cos, sin, tan, rad, format } from './model.js';
 import { criticalAngle } from './lessons.js';
+import { drawSofa, drawMonkey, drawBucket } from './illustrations.js';
 import { point as P, add, line, poly, disc, rect, gradient, textAt, arrow, vector, placeLabels,
   handle, anchor, cord, floor, ball, linkRing, ropeWeight, softGrid, dashGuide, sceneDimension } from './drawing.js';
 
@@ -19,6 +23,8 @@ export function rodPoints(mode){
 }
 
 export function apparatus(s) {
+  const example=textbookGeometry(s)||methodGeometry(s)||extraGeometry(s);
+  if(example)return example;
   const v=s.v, id=s.id;
   let body, base, tip, a, b, h, wall, radius;
   if(rampTypes.includes(id)){
@@ -34,7 +40,7 @@ export function apparatus(s) {
   switch(id){
     case 'concurrent':return {body:rodPoints(s.mode)[2]};
     case 'monkey': return {body:P(215,163),grasp:P(215,81)};
-    case 'sofa': return {body:P(219,168),h:P(59+v*1.65,164)};
+    case 'sofa': return {body:P(219,168),h:P(56+v*1.15,164)};
     case 'stack': return {body:P(200,s.mode===0?145:s.mode===1?182.5:170),h:P(277+v*5.6,182.5),ropeStart:P(252.5,182.5)};
     case 'rubber':
       body=P(213,180-v*5.5);
@@ -116,8 +122,8 @@ export function forceOrigins(s,g) {
     case 'concurrent': return rodPoints(mode);
     case 'monkey': return [g.grasp,body];
     case 'sofa': {
-      // The floor's resultant shifts toward the front feet when the horizontal push grows.
-      const contact=P(body.x + v*(204-164)/100,204);
+      // This translational model represents the distributed floor support at a fixed point.
+      const contact=P(body.x,204);
       return [contact,body,P(126,164),contact];
     }
     case 'stack': {
@@ -175,34 +181,6 @@ function wallAt(ctx,x,y1,y2){
   line(ctx,P(x,y1),P(x,y2),'#547182',2.4);
   for(let y=y1+10;y<y2;y+=12)line(ctx,P(x+1,y),P(x+8,y-5),'#647e8b',1);
 }
-function monkey(ctx,grasp) {
-  ctx.save();
-  const branch=gradient(ctx,P(66,45),P(258,98),[[0,'#705348'],[.48,'#bd8f66'],[1,'#7c5b48']]);
-  ctx.strokeStyle=branch;ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(57,38);ctx.bezierCurveTo(100,62,166,89,242,78);
-  ctx.bezierCurveTo(281,73,291,66,313,57);ctx.stroke();
-  ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(108,62);ctx.quadraticCurveTo(125,56,146,32);ctx.moveTo(272,70);ctx.quadraticCurveTo(293,74,322,70);ctx.stroke();
-  for(const [x,y,r] of [[137,41,-.9],[148,33,-.5],[299,64,-.6],[319,69,.1],[90,55,.6]]){
-    ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.fillStyle='#567f6d';ctx.beginPath();ctx.ellipse(0,0,9,3.8,0,0,7);ctx.fill();ctx.restore();
-  }
-  const fur=gradient(ctx,P(178,120),P(251,194),[[0,'#dca777'],[.45,'#bc875d'],[1,'#86583e']]);
-  const limb=(a,b,c,d,w,col)=>{ctx.beginPath();ctx.moveTo(...a);ctx.bezierCurveTo(...b,...c,...d);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke();};
-  limb([222,184],[253,216],[292,201],[274,175],9,'#a57554');
-  limb([274,175],[263,167],[265,185],[273,181],7,'#be8b65');
-  limb([201,156],[187,173],[169,172],[163,156],13,fur);
-  limb([224,155],[241,136],[230,106],[grasp.x,grasp.y],13,fur);
-  limb([206,183],[197,203],[187,200],[177,193],13,fur);
-  limb([219,183],[230,200],[236,208],[247,202],13,fur);
-  for(const [x,y] of [[163,156],[grasp.x,grasp.y],[177,193],[247,202]])disc(ctx,P(x,y),5,'#e7b68a');
-  ctx.fillStyle=fur;ctx.beginPath();ctx.ellipse(214,169,21,29,-.08,0,7);ctx.fill();
-  ctx.fillStyle='#d7a67f';ctx.beginPath();ctx.ellipse(213,172,13,20,-.08,0,7);ctx.fill();
-  for(const x of [190,234]){disc(ctx,P(x,132),9,fur);disc(ctx,P(x,132),5.4,'#e0aa86');}
-  disc(ctx,P(212,132),24,fur);
-  ctx.fillStyle='#efc9a2';ctx.beginPath();ctx.ellipse(205,132,10.6,11,-.2,0,7);ctx.ellipse(219,132,10.6,11,.2,0,7);ctx.fill();
-  ctx.beginPath();ctx.ellipse(212,141,15,10,0,0,7);ctx.fill();
-  for(const x of [205,219]){disc(ctx,P(x,132),2.3,'#2b2929');disc(ctx,P(x-.6,131.3),.65,'#fff1df');}
-  disc(ctx,P(212,138),2.2,'#856048');limb([208,143],[211,146],[214,146],[217,143],1.4,'#9a694b');
-  ctx.restore();
-}
 function meter(ctx,origin,angle){
   const p=polar(origin,57,angle),end=polar(origin,80,angle);
   cord(ctx,origin,polar(origin,42,angle));ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-rad(angle));
@@ -222,6 +200,7 @@ function drawParts(ctx,body,parts,scale,labels,original) {
   vector(ctx,body,{...sum,color:original?.color||colors.sum,symbol:original?.symbol||'F合'},scale,labels);
 }
 export function drawApparatus(ctx,s,g,visible) {
+  if(drawTextbook(ctx,s,g,visible)||drawMethodScene(ctx,s,g,visible)||drawExtraScene(ctx,s,g,visible))return;
   softGrid(ctx);
   const {id,v,mode}=s, {body,base,tip,h,a,b}=g, labels=[];
   let scale=1,drawForces=true;
@@ -248,7 +227,7 @@ export function drawApparatus(ctx,s,g,visible) {
       scale=3.6;break;
     }
     case 'monkey':
-      monkey(ctx,g.grasp);scale=1.2;
+      drawMonkey(ctx,g.grasp);scale=1.2;
       if(mode){
         drawForces=false;
         if(visible){vector(ctx,g.grasp,s.parts[0],scale,labels,11,-7);vector(ctx,g.grasp,s.parts[1],scale,labels,-14,4);}
@@ -256,12 +235,7 @@ export function drawApparatus(ctx,s,g,visible) {
       break;
     case 'sofa': {
       floor(ctx,54,390,204);
-      const upholstery=gradient(ctx,P(120,114),P(290,204),[[0,'#92aba6'],[.6,'#597c7b'],[1,'#3f666a']]);
-      rect(ctx,145,116,138,53,11,upholstery,'#a4bbb5');
-      rect(ctx,143,188,131,16,2,'#ae9276','#836e5e');line(ctx,P(145,200),P(272,200),'#927961',1.2);
-      rect(ctx,134,163,157,28,7,'#4a6b6d','#8aa3a0'); rect(ctx,145,151,137,23,6,upholstery);
-      rect(ctx,126,144,21,38,7,upholstery,'#a3b9b1');rect(ctx,276,144,21,38,7,upholstery,'#a3b9b1');
-      line(ctx,h,P(126,164),'#c9af90',5);scale=.67;break;
+      drawSofa(ctx,h);scale=.67;break;
     }
     case 'stack':
       floor(ctx,64,375,203); block(ctx,P(200,182.5),0,105,41,mode!==0);block(ctx,P(200,145),0,66,34,mode!==1);
@@ -281,10 +255,7 @@ export function drawApparatus(ctx,s,g,visible) {
       linkRing(ctx,body);break;
     case 'bucket': {
       cord(ctx,g.a,body);cord(ctx,h,body);linkRing(ctx,body);
-      ctx.beginPath();ctx.arc(body.x,body.y+20,20,Math.PI,Math.PI*2);ctx.strokeStyle='#b5babb';ctx.lineWidth=2.4;ctx.stroke();
-      const bucket=gradient(ctx,add(body,-22,0),add(body,22,0),[[0,'#4e7485'],[.24,'#b4c2bd'],[.66,'#769fa9'],[1,'#395463']]);
-      poly(ctx,[add(body,-21,20),add(body,21,20),add(body,15,57),add(body,-15,57)],bucket,'#b7c6c4');
-      line(ctx,add(body,-22,21),add(body,22,21),'#d1d8cf',3);scale=2.4;break;
+      drawBucket(ctx,body);scale=2.4;break;
     }
     case 'split':
     case 'knownPart':

@@ -1,4 +1,4 @@
-import { colors, length } from './model.js';
+import { colors, length } from './vector-math.js';
 
 export const W = 440, H = 284;
 export const point = (x, y) => ({ x, y });

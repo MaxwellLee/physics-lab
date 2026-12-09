@@ -1,3 +1,7 @@
+import { transferCases } from './transfer-cases.js';
+import { extraWorked } from './extra-equilibrium.js';
+import { methodWorked } from './method-scenes.js';
+import { createLampView } from './lamp.js';
 import { chapters, lessons, inputFor } from './lessons.js';
 import { solve, clamp, format, colors, length } from './model.js';
 import { apparatus, gripAt, drawApparatus } from './apparatus.js';
@@ -11,6 +15,7 @@ let topic, mode, value, splitY, pinned, cache, track, current, layout;
 let playing=false, reverse=false, speed=1, stamp=0, animation=0, drag=null;
 let forceLabels=[], valueSpans=[];
 let predicting=false;
+const lamp=createLampView({canvas:stage,controls:$('lamp-views'),getState:()=>current,setAngle:v=>setValue(v,true),stop,redraw:render});
 const button=(label,fn)=>{
   const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;
 };
@@ -19,7 +24,8 @@ function range() {return inputFor(topic,mode);}
 function quantity(v) {const unit=range()[3];return format(v,unit==='°'?2:1)+(unit==='°'?'':' ')+unit;}
 function chartTitle() {
   if(topic.id==='spaceLamp')return topic.modes[mode];
-  return ({free:'受力图',balance:'力的首尾相接图',sum:'力的合成图',split:'力的分解图',pair:'相互作用力',function:'手力随方向的变化',lines:'力的作用线'})[current.graph];
+  if(topic.id==='spaceSlope')return mode?'垂直坡面的力图':'坡面内的力三角形';
+  return ({chain:'各力首尾相接与合力',free:'受力图',balance:'力的首尾相接图',sum:'力的合成图',split:'力的分解图',pair:'相互作用力',function:'手力随方向的变化',lines:'力的作用线'})[current.graph];
 }
 function syncPlay(){
   $('play').innerHTML=playing?'<span aria-hidden="true">Ⅱ</span> 暂停':'<span aria-hidden="true">▶</span> 播放';
@@ -43,6 +49,7 @@ function setValue(v, snap=false) {
   const [lo,hi]=range();
   value=clamp(v,lo,hi);
   if(snap){
+    if(topic.id==='slideHeight'&&Math.abs(value-2.4)<.015)value=2.4;
     if(topic.id==='minPull'&&Math.abs(value-topic.critical)<.55)value=topic.critical;
     if(topic.id==='rubber'&&Math.abs(value-10)<.13)value=10;
     if(topic.id==='vBoards'&&mode&&Math.abs(value-30)<.5)value=30;
@@ -63,7 +70,7 @@ function selectFromUrl(){
   setPrediction(false,false);
   topic=item;mode=0;drag=null;stage.classList.remove('dragging');resetInputs();
   lastLesson.set(topic.chapter,topic.id);
-  $('source').textContent=topic.source;$('title').textContent=topic.title;$('question').textContent=topic.question;
+  $('title').textContent=topic.title;$('question').textContent=topic.question;
   $('action').textContent=topic.action;
   const group=lessons.filter(l=>l.chapter===topic.chapter);
   $('count').textContent=group.length+' 题';
@@ -78,7 +85,14 @@ function selectFromUrl(){
   }));
   $('mobile-lesson').replaceChildren(...group.map(l=>new Option(l.title,l.id,false,l.id===topic.id)));
   $('prev').disabled=topic===lessons[0];$('next').disabled=topic===lessons.at(-1);
-  $('solution').open=false;$('steps').replaceChildren(...topic.steps.map(text=>element('li',text)));
+  $('solution').open=false;
+  const transfer=transferCases[topic.id], box=$('transfer');
+  box.hidden=!transfer;box.open=false;box.querySelector('details').open=false;
+  if(transfer){
+    $('transfer-title').textContent='换个条件 · '+transfer.title;
+    $('transfer-question').textContent=transfer.question;$('transfer-answer').textContent=transfer.answer;
+    $('transfer-link').hidden=topic.id!=='tiltLimit';
+  }
   const q=topic.quiz;
   $('quiz-question').textContent=q[0];$('feedback').textContent='';
   $('answers').replaceChildren(...q.slice(1,-2).map((label,i)=>button(label,()=>{
@@ -97,6 +111,7 @@ function changeMode(i) {
   syncPin();rebuild();
 }
 function rebuild() {
+  $('steps').replaceChildren(...(topic.modeSteps?.[mode]||topic.steps).map(text=>element('li',text)));
   cache=prepare(topic,mode);
   cache.geometry=cache.motion.map(s=>apparatus(s));
   $('modes').hidden=!topic.modes;
@@ -114,6 +129,10 @@ function rebuild() {
     input.addEventListener('input',()=>{stop();splitY=Number(input.value);render();});
     extra.append(label,input,output);
   }
+  if(topic.id==='rampPush')extra.append(button('定位到摩擦换向',()=>{stop();setValue(20/Math.sqrt(3));}));
+  if(topic.id==='lamiRing')extra.append(button('定位到左绳力最大',()=>{stop();setValue(60);}));
+  if(topic.id==='removeForce')extra.append(button('撤去整股拉力',()=>{stop();setValue(8);}));
+  if(topic.id==='slideHeight')extra.append(button('定位到匀速高度',()=>{stop();setValue(2.4);}));
   if(topic.id==='minPull')extra.append(button('定位到垂直于绳',()=>{stop();setValue(topic.critical);}));
   if(topic.id==='vBoards'&&mode)extra.append(button('定位到两板开始同转',()=>{stop();setValue(30);}));
   extra.hidden=!extra.children.length;
@@ -122,7 +141,7 @@ function rebuild() {
   const varying=cache.path.some(p=>Math.hypot(p.x-cache.path[0].x,p.y-cache.path[0].y)>.01);
   $('trace').hidden=!varying||current.graph==='function'||current.graph==='lines';
   updateTraceLabel();
-  stage.style.touchAction=layout.h?'none':'pan-y';
+  stage.style.touchAction=layout.h||topic.id==='spaceLamp'?'none':'pan-y';
   $('graph-title').textContent=chartTitle();
 }
 function makeReadings(s) {
@@ -140,6 +159,8 @@ function makeReadings(s) {
 }
 function render() {
   current=solve(topic.id,value,mode,splitY);layout=apparatus(current);
+  const isLamp=current.id==='spaceLamp';
+  lamp.setActive(isLamp);
   const [lo,hi]=range();
   $('parameter').value=String(Math.round(1000*(value-lo)/(hi-lo)));
   $('parameter').setAttribute('aria-valuetext',quantity(value));$('value').textContent=quantity(value);
@@ -149,8 +170,10 @@ function render() {
   eq.textContent=workedExample(current);eq.hidden=!eq.textContent;
   makeReadings(current);current.readings.forEach((r,i)=>valueSpans[i].textContent=format(r.value,2));
   const a=begin(stage);if(a){
-    drawApparatus(a,current,layout,$('vectors').checked&&!predicting);
-    if(pinned){
+    const showForces=$('vectors').checked&&!predicting;
+    if(isLamp)lamp.draw(a,current,showForces,pinned);
+    else drawApparatus(a,current,layout,showForces);
+    if(pinned&&!isLamp){
       const ghost=apparatus(pinned),p=ghost.h||ghost.body;
       disc(a,p,11,null,'#597381',1);
       textAt(a,'定格',p.x+10,p.y+16,'#385566',10,'left',true);
@@ -172,7 +195,10 @@ function render() {
 function workedExample(s){
   const force=i=>format(length(s.forces[i]),2)+' N';
   switch(s.id){
-    case 'knot': return 'θ = '+format(s.theta)+'°。斜绳 T = 40 / cos θ = '+force(0)+'，横绳 F = 40 tan θ = '+force(1)+'。';
+    case 'slideHeight':return '水平跨度 6 m。匀速下滑时 h / 6 m = μ，所以 h = 2.4 m。';
+    case 'removeForce':return '其余四力合力 = −F₁（原）。从原来向右的 8 N 撤去 '+format(s.v,2)+' N，合力大小为 '+format(s.v,2)+' N。';
+    case 'knot': if(s.mode===2)return s.v===0?'F = 0，T = 40 N。': 'T / sin 90° = F / sin '+format(180-s.v)+'° = 40 N / sin '+format(90+s.v)+'°。算得 T = '+force(0)+'，F = '+force(1)+'。';
+      return 'θ = '+format(s.theta)+'°。斜绳 T = 40 / cos θ = '+force(0)+'，横绳 F = 40 tan θ = '+force(1)+'。';
     case 'breakKnot': return '斜绳 T = √(40² + '+format(s.v)+'²) N = '+force(0)+'。到 50 N 时，横绳为 30 N。';
     case 'wallBall': return '斜面支持力 = G / cos θ = '+force(0)+'，挡板支持力 = G tan θ = '+force(1)+'。';
     case 'connected': return s.mode?'中绳拉力 = √(横绳拉力² + 单球重力²) = '+force(0)+'。':'上绳拉力 = 20 / cos θ = '+force(0)+'，横绳拉力 = 20 tan θ = '+force(1)+'。';
@@ -182,7 +208,7 @@ function workedExample(s){
       return '左、右支持力分别偏离竖直 α = '+format(a)+'°、β = '+format(b)+'°。左板力 = G sin β / sin(α + β) = '+force(0)+'，右板力 = G sin α / sin(α + β) = '+force(1)+'。';
     }
     case 'minPull':return '手力仰角 φ = '+format(s.v,2)+'°。F = 3 / cos(φ − θ) N = '+force(1)+'。θ 是悬线与竖直方向的夹角。';
-    default:return '';
+    default:return methodWorked(s)||extraWorked(s);
   }
 }
 function syncPin(){
@@ -194,6 +220,7 @@ function updateTraceLabel(){
 }
 function setPrediction(on,redraw=true){
   predicting=on;
+  if(topic)$('transfer').hidden=on||!transferCases[topic.id];
   const panel=$('prediction-panel'),quiz=$('quiz'),study=$('solution').parentElement;
   if(on){
     stop();$('view').value='both';$('diagrams').dataset.view='both';
@@ -274,7 +301,7 @@ $('play').onclick=()=>{
 };
 $('reverse').onclick=()=>{reverse=!reverse;syncPlay();};
 $('speed').onclick=()=>{const speeds=[.5,1,2];speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];syncPlay();};
-$('reset').onclick=()=>{resetInputs();render();};
+$('reset').onclick=()=>{resetInputs();lamp.reset();render();};
 $('pin').onclick=()=>{pinned=pinned?null:current;syncPin();render();};
 $('trace').onclick=()=>{const b=$('trace');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));track=[];updateTraceLabel();render();};
 $('view').onchange=()=>{$('diagrams').dataset.view=$('view').value;render();};
@@ -292,6 +319,7 @@ $('mobile-lesson').onchange=e=>navigate(e.target.value);
 $('prev').onclick=()=>navigate(lessons[lessons.indexOf(topic)-1].id);
 $('next').onclick=()=>navigate(lessons[lessons.indexOf(topic)+1].id);
 $('info').onclick=()=>{stop();$('notes').showModal();};$('close').onclick=()=>$('notes').close();
+$('method-map').addEventListener('click',e=>{if(e.target.closest('a'))$('notes').close();});
 $('notes').addEventListener('click',e=>{if(e.target===$('notes')){const r=$('notes').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('notes').close();}});
 window.addEventListener('hashchange',selectFromUrl);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
