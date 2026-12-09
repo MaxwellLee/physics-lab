@@ -1,6 +1,6 @@
 import { chapters, lessons, inputFor } from './lessons.js';
 import { solve, clamp, format, colors, length } from './model.js';
-import { apparatus, drawApparatus } from './apparatus.js';
+import { apparatus, gripAt, drawApparatus } from './apparatus.js';
 import { construction, prepare, drawChart } from './chart.js';
 import { W, H, begin, disc, textAt } from './drawing.js';
 
@@ -98,7 +98,7 @@ function changeMode(i) {
 }
 function rebuild() {
   cache=prepare(topic,mode);
-  cache.geometry=cache.motion.map(s=>apparatus(s).h);
+  cache.geometry=cache.motion.map(s=>apparatus(s));
   $('modes').hidden=!topic.modes;
   $('modes').replaceChildren(...(topic.modes||[]).map((name,i)=>{
     const b=button(name,()=>changeMode(i));b.setAttribute('aria-pressed',String(mode===i));return b;
@@ -152,8 +152,8 @@ function render() {
     drawApparatus(a,current,layout,$('vectors').checked&&!predicting);
     if(pinned){
       const ghost=apparatus(pinned),p=ghost.h||ghost.body;
-      disc(a,p,11,null,'#99a9b3',1);
-      textAt(a,'定格',p.x+10,p.y+16,'#b3c0ca',10,'left',true);
+      disc(a,p,11,null,'#597381',1);
+      textAt(a,'定格',p.x+10,p.y+16,'#385566',10,'left',true);
     }
   }
   const g=begin(graph);if(g){
@@ -210,44 +210,52 @@ function canvasPoint(e) {
   const r=stage.getBoundingClientRect();
   return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
 }
-function canDrag(p) {
-  if(!layout.h)return false;
-  if(Math.hypot(p.x-layout.h.x,p.y-layout.h.y)<=26)return true;
-  if(topic.id==='movingRamp'){
-    const {base,tip}=layout;
-    return p.x>=tip.x&&p.x<=base.x&&p.y>=tip.y+(p.x-tip.x)*.75&&p.y<=base.y+5;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function studyObjectAt(p){
+  if(topic.id==='monkey'){
+    if(p.x>54&&p.x<324&&p.y>29&&p.y<95)return 1;
+    if(p.x>155&&p.x<286&&p.y>=95&&p.y<218)return 0;
   }
-  return false;
+  if(topic.id==='stack'){
+    if(p.x>=167&&p.x<=233&&p.y>=128&&p.y<162)return 0;
+    if(p.x>=147.5&&p.x<=252.5&&p.y>=162&&p.y<=203)return 1;
+  }
+  if(topic.id==='connected'){
+    if(distance(p,layout.b)<18)return 0;
+    if(distance(p,layout.body)<18)return 1;
+  }
+  return null;
 }
 stage.addEventListener('pointerdown',e=>{
   if(e.button!==0||drag)return;
-  const p=canvasPoint(e);
-  if(topic.id==='monkey'){
-    if(p.x>54&&p.x<324&&p.y>29&&p.y<95)changeMode(1);
-    else if(p.x>160&&p.x<286&&p.y>=95&&p.y<218)changeMode(0);
-    return;
-  }
-  if(topic.id==='stack'&&p.x>146&&p.x<254&&p.y>125&&p.y<204){
-    changeMode(p.y<162?0:1);return;
-  }
-  if(topic.id==='connected'&&Math.hypot(p.x-layout.b.x,p.y-layout.b.y)<20){changeMode(0);return;}
-  if(!canDrag(p))return;
-  stop();drag={pointer:e.pointerId,dx:layout.h.x-p.x,dy:layout.h.y-p.y,start:p,moved:false};
+  const p=canvasPoint(e), object=studyObjectAt(p);
+  if(object!==null){changeMode(object);return;}
+  const radius=e.pointerType==='touch'?Math.max(20,22*W/stage.getBoundingClientRect().width):20;
+  const grip=gripAt(topic.id,layout,p,radius);
+  if(!grip)return;
+  // At zero bucket angle the two grips coincide. Choose the hand from the first sideways movement.
+  const joined=layout.otherGrip&&distance(layout.h,layout.otherGrip)<1;
+  stop();drag={pointer:e.pointerId,grip,joined,dx:layout[grip].x-p.x,dy:layout[grip].y-p.y,start:p,moved:false};
   stage.setPointerCapture(e.pointerId);stage.classList.add('dragging');e.preventDefault();
 });
 stage.addEventListener('pointermove',e=>{
   const p=canvasPoint(e);
-  if(!drag){stage.style.cursor=canDrag(p)?'grab':(['monkey','stack','connected'].includes(topic.id)?'pointer':'default');return;}
+  if(!drag){stage.style.cursor=studyObjectAt(p)!==null?'pointer':gripAt(topic.id,layout,p)?'grab':'default';return;}
   if(e.pointerId!==drag.pointer)return;
   if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<2)return;
+  if(!drag.moved&&drag.joined&&p.x<drag.start.x)drag.grip='otherGrip';
   drag.moved=true;
   p.x+=drag.dx;p.y+=drag.dy;
   if(topic.id==='split'&&!mode){
     splitY=clamp((layout.body.y-p.y)/13,0,10);setValue((layout.body.x-p.x)/13);return;
   }
+  // The pulling hand stays level with a horizontal rope as the suspended object rises.
+  const horizontal=['knot','breakKnot','connected'].includes(topic.id);
   let best=Infinity,index=0;
-  cache.geometry.forEach((h,i)=>{
-    const d=(h.x-p.x)**2+(h.y-p.y)**2;if(d<best){best=d;index=i;}
+  cache.geometry.forEach((geometry,i)=>{
+    const grip=geometry[drag.grip];
+    const d=(grip.x-p.x)**2+(horizontal?0:(grip.y-p.y)**2);
+    if(d<best){best=d;index=i;}
   });
   setValue(cache.motion[index].v,true);
 });
@@ -255,9 +263,9 @@ function release(){drag=null;stage.classList.remove('dragging');stage.style.curs
 stage.addEventListener('lostpointercapture',release);
 stage.addEventListener('pointercancel',release);
 stage.addEventListener('pointerup',e=>{
-  const selectLower=topic.id==='connected'&&!mode&&drag?.pointer===e.pointerId&&!drag.moved;
+  if(drag?.pointer!==e.pointerId)return;
   if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
-  release();if(selectLower)changeMode(1);
+  release();
 });
 $('play').onclick=()=>{
   if(playing){stop();return;}

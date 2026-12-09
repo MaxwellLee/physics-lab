@@ -7,6 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050810'/%3E%3Crect x='14' y='18' width='6' height='28' rx='2' fill='%2355dfff'/%3E%3Crect x='29' y='10' width='6' height='44' rx='2' fill='%2355dfff' opacity='.7'/%3E%3Crect x='44' y='24' width='6' height='16' rx='2' fill='%23ffd596'/%3E%3C/svg%3E">
   <title>物理实验室 · Interactive Physics Lab</title>
   <link rel="stylesheet" href="./assets/lab-theme.css">
+  <script src="./experiments/force-equilibrium/cover.js" defer></script>
 </head>
 <body>
   <div class="stars" aria-hidden="true"></div>
@@ -36,15 +37,40 @@
         <p>06 个可用实验 · 持续更新</p>
       </div>
       <div class="experiment-grid">
-        <a class="experiment-card featured" href="./experiments/force-equilibrium/">
+        <a class="experiment-card featured force-card" id="force-equilibrium-card" href="./experiments/force-equilibrium/">
           <div class="card-visual force-visual" aria-hidden="true">
-            <span class="force-triangle"><i></i><b></b></span>
-            <div class="scan-label">共点力 · 力三角形</div>
+            <svg id="force-cover" viewBox="0 0 500 242" focusable="false">
+              <defs>
+                <linearGradient id="cover-metal" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#e6f2f7"/><stop offset="1" stop-color="#8ba6b7"/></linearGradient>
+                <radialGradient id="cover-ball" cx=".32" cy=".25" r=".85"><stop stop-color="#f3fdff"/><stop offset=".32" stop-color="#8cc8df"/><stop offset="1" stop-color="#345a72"/></radialGradient>
+                <marker id="cover-arrow" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 4 0 8 2 4Z" fill="context-stroke"/></marker>
+              </defs>
+              <path d="M80 206H300 M88 210l-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6m17-6-4 6" fill="none" stroke="#8faab9" stroke-width="1.5"/>
+              <path d="M175 202V52" stroke="#7894a5" stroke-width="5"/>
+              <path id="cover-arc" fill="none" stroke="#7199ad" stroke-width="1.3" stroke-dasharray="3 5"/>
+              <g id="cover-rod" transform="translate(175 202) rotate(-36.87)">
+                <rect x="0" y="-3.5" width="120" height="7" rx="3" fill="url(#cover-metal)" stroke="#587789"/>
+              </g>
+              <path id="cover-rope" d="M62 125 175 52 271 130" fill="none" stroke="#496474" stroke-width="2.8" stroke-linejoin="round"/>
+              <g fill="#d7e5ec" stroke="#486777" stroke-width="2"><circle cx="175" cy="202" r="5"/><circle cx="175" cy="52" r="6"/></g>
+              <g id="cover-grip" transform="translate(62 125)"><circle r="7.5" fill="#fbfdff" stroke="#09699b" stroke-width="2"/><circle r="3" fill="#09699b"/><text x="-3" y="23" text-anchor="middle">手</text></g>
+              <g id="cover-load" transform="translate(271 130)"><circle r="11" fill="url(#cover-ball)" stroke="#526d7f" stroke-width="1.5"/><text x="15" y="5">B</text></g>
+              <text x="159" y="44">A</text><text x="155" y="202">O</text>
+              <path d="M331 38V204" stroke="#bdd1df" stroke-dasharray="2 6"/>
+              <g fill="none" stroke-width="2.7" stroke-linecap="round" marker-end="url(#cover-arrow)">
+                <path d="M372 55V183" stroke="#a4470b"/>
+                <path id="cover-rod-force" d="M372 183 454 122" stroke="#006b59"/>
+                <path id="cover-tension" d="M454 122 372 55" stroke="#075f9d"/>
+              </g>
+              <circle cx="372" cy="55" r="2.7" fill="#a4470b"/>
+              <g class="cover-force-labels"><text x="353" y="125" fill="#a4470b">G</text><text id="cover-r" x="421" y="168" fill="#006b59">R</text><text id="cover-t" x="417" y="79" fill="#075f9d">T</text></g>
+            </svg>
+            <div class="scan-label">绳拉杆端小球 · 力三角形</div>
           </div>
           <div class="card-copy">
             <div class="card-meta"><span>力学</span><time>高中必修一</time></div>
             <h3>力的合成与平衡</h3>
-            <p>拖动绳结、斜面和挡板，对照教材题目，观察各个力怎样改变。</p>
+            <p>拉动绳端，抬起斜面或转动挡板，对照教材题目，观察力的方向和大小。</p>
             <div class="card-foot"><span>开始探究</span><b>→</b></div>
           </div>
         </a>

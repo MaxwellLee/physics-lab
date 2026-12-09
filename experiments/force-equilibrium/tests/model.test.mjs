@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { chapters, lessons, inputFor, criticalAngle } from '../lessons.js';
 import { solve, resultant, length, sin, cos, rad } from '../model.js';
-import { apparatus, rodPoints } from '../apparatus.js';
+import { apparatus, forceOrigins, gripAt, rodPoints } from '../apparatus.js';
 import { construction, prepare } from '../chart.js';
 
 const near=(actual,expected,tol=1e-8)=>assert.ok(Math.abs(actual-expected)<tol,`${actual} differs from ${expected}`);
 const mag=(s,i)=>length(s.forces[i]);
 const sumZero=forces=>near(length(resultant(forces)),0);
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ropeInputs=['pulleyRod','knot','breakKnot','connected','wallNet','rubber','bucket','tow','uniform','minPull'];
+const contactExamples=['sofa','stack','rampBody','tiltLimit','uniform','wallBall','wallNet','movingRamp','vBoards','connected','minPull','monkey'];
 let tested=0, states=0;
 assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
 for(let i=0;i<chapters.length;i++)assert.ok(lessons.filter(l=>l.chapter===i).length>=3);
@@ -25,6 +28,24 @@ for(const l of lessons){
         const original=s.id==='wallBall'?s.forces[2]:s.forces[0];
         near(sum.x,original.x);near(sum.y,original.y);
       }
+      const origins=forceOrigins(s,g);
+      assert.equal(origins.length,s.forces.length);
+      if(ropeInputs.includes(l.id)){
+        assert.ok(distance(g.h,g.body)>30,l.id+' grip clear of the load');
+        assert.equal(gripAt(l.id,g,g.body,33),null,l.id+' pulling the load cannot drive the scene');
+        assert.equal(gripAt(l.id,g,g.h),'h');
+      }
+      if(g.ropeStart&&distance(g.h,g.ropeStart)>45){
+        const mid={x:(g.h.x+g.ropeStart.x)/2,y:(g.h.y+g.ropeStart.y)/2};
+        assert.equal(gripAt(l.id,g,mid),'h',l.id+' exposed rope accepts a grip');
+      }
+      if(contactExamples.includes(l.id)){
+        const moment=s.forces.reduce((total,f,i)=>{
+          const p=origins[i];
+          return total+(p.x-g.body.x)*f.y+(p.y-g.body.y)*f.x;
+        },0);
+        near(moment,0,1e-7);
+      }
       if(g.h)assert.ok(g.h.x>=-1&&g.h.x<=441&&g.h.y>=-1&&g.h.y<=285,l.id+' drag handle in canvas');
       for(const stroke of construction(s).strokes){
         for(const p of [stroke.a,stroke.b]){
@@ -34,17 +55,44 @@ for(const l of lessons){
       }
       if(l.id==='movingRamp'){
         const signedDistance=((g.body.x-g.tip.x)*.75-(g.body.y-g.tip.y))/1.25;
+        near(distance(origins[0],g.body),14);near(origins[0].y,g.tip.y+.75*(origins[0].x-g.tip.x));
         near(signedDistance,14);near(Math.hypot(g.body.x-g.a.x,g.body.y-g.a.y),151);
       }
       if(l.id==='vBoards'){
-        for(const angle of [s.leftAngle,s.rightAngle]){
+        for(const [index,angle] of [s.leftAngle,s.rightAngle].entries()){
+          const p=origins[index];near(distance(p,g.body),g.radius);
+          near((p.x-g.base.x)*sin(angle)-(g.base.y-p.y)*cos(angle),0);
           const dx=g.body.x-g.base.x,dy=g.base.y-g.body.y;
           near(Math.abs(dx*sin(angle)-dy*cos(angle)),g.radius);
         }
       }
       if(l.id==='pulleyRod'){
         near(Math.hypot(g.a.x-g.body.x,g.a.y-g.body.y)+Math.hypot(g.a.x-g.hand.x,g.a.y-g.hand.y),305);
-        near(g.hand.y,163);
+        near(g.hand.y,163);assert.deepEqual(g.h,g.hand);
+        assert.ok(g.h.x<g.a.x&&g.a.x<g.body.x);
+        assert.equal(gripAt(l.id,g,g.a),null);
+        assert.equal(gripAt(l.id,g,{x:(g.a.x+g.body.x)/2,y:(g.a.y+g.body.y)/2}),null);
+        origins.forEach(p=>assert.deepEqual(p,g.body));
+      }
+      if(['knot','breakKnot','connected'].includes(l.id)){
+        near(g.h.y,g.body.y);assert.ok(g.h.x>g.body.x);
+      }
+      if(l.id==='wallNet'){
+        near(distance(g.tie,g.a)+distance(g.guide,g.h),170);
+        near(distance(g.tie,g.body),g.radius);near(origins[1].x,g.wall);
+      }
+      if(l.id==='wallBall'){
+        near(distance(origins[0],g.body),g.radius);near(origins[1].x,g.base.x);
+      }
+      if(l.id==='uniform'||l.id==='tow'){
+        near(distance(g.eye,g.body),30.5);
+        const angle=l.id==='tow'?v:g.angle;
+        near((g.h.x-g.eye.x)*sin(angle)-(g.eye.y-g.h.y)*cos(angle),0);
+        if(l.id==='uniform')assert.deepEqual(origins[0],g.eye);
+      }
+      if(l.id==='rubber'||l.id==='bucket'){
+        near(distance(g.h,g.body),l.id==='bucket'?112:80);
+        if(g.otherGrip){near(g.otherGrip.x+g.h.x,2*g.body.x);near(g.otherGrip.y,g.h.y);}
       }
       if(l.id==='spaceLamp'){
         for(const coord of ['x','y','z'])near(s.vectors3d.reduce((sum,f)=>sum+f[coord],0),coord==='z'?30:0);

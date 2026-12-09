@@ -3,7 +3,7 @@ import { colors, length } from './model.js';
 export const W = 440, H = 284;
 export const point = (x, y) => ({ x, y });
 export const add = (p, x, y) => point(p.x + x, p.y + y);
-const ink = '#c2d3df';
+const ink = '#29485b';
 export function begin(canvas) {
   const box = canvas.getBoundingClientRect();
   if (!box.width || !box.height) return null;
@@ -42,7 +42,7 @@ export function gradient(ctx, a, b, stops) {
 export function textAt(ctx, str, x, y, color = ink, size = 12, align = 'left', halo = false) {
   ctx.save(); ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.font = '500 ' + size + 'px "Segoe UI","Microsoft YaHei",sans-serif';
-  if (halo) { ctx.strokeStyle = '#0c1926'; ctx.lineWidth = 3.6; ctx.strokeText(str,x,y); }
+  if (halo) { ctx.strokeStyle = '#f4faff'; ctx.lineWidth = 3.6; ctx.strokeText(str,x,y); }
   ctx.fillStyle = color; ctx.fillText(str,x,y); ctx.restore();
 }
 export function arrow(ctx, start, end, color, width = 2.3, dash = []) {
@@ -50,6 +50,7 @@ export function arrow(ctx, start, end, color, width = 2.3, dash = []) {
   if (l<0.35) return;
   const u=dx/l, v=dy/l, head=Math.min(9, l*0.42), half=head*.41;
   const neck=point(end.x-head*u,end.y-head*v);
+  if(!dash.length&&width>=2)line(ctx,start,neck,'rgba(255,255,255,.83)',width+1.5);
   line(ctx,start,add(neck,u*1.8,v*1.8),color,width,dash);
   poly(ctx,[end,add(neck,-v*half,u*half),add(neck,v*half,-u*half)],color);
 }
@@ -75,32 +76,32 @@ export function placeLabels(ctx, labels) {
   }
 }
 export function handle(ctx, p) {
-  disc(ctx,p,10,'rgba(71,224,217,.12)','#65dacf',1.1);
-  disc(ctx,p,4.2,'#a8f6e3','#152936');
+  disc(ctx,p,9,'rgba(249,253,255,.9)','#0a689e',1.7);
+  disc(ctx,p,4.1,'#0a78ae');
 }
 export function anchor(ctx,p,ceiling=true) {
   if(ceiling) {
-    line(ctx,add(p,-33,-6),add(p,33,-6),'#8aa5b1',2.4);
-    for(let i=-28;i<33;i+=8)line(ctx,add(p,i,-7),add(p,i+4,-12),'#526776',1);
+    line(ctx,add(p,-33,-6),add(p,33,-6),'#5a7486',2.4);
+    for(let i=-28;i<33;i+=8)line(ctx,add(p,i,-7),add(p,i+4,-12),'#718998',1);
   }
-  disc(ctx,p,4.4,'#a0b4bf','#233b4b');
+  disc(ctx,p,4.4,'#c7d6de','#456173');
 }
 export function cord(ctx,a,b) {
-  line(ctx,a,b,'#263d4b',4.2);line(ctx,a,b,'#a9bac0',1.65);
+  line(ctx,a,b,'#435e70',4.2);line(ctx,a,b,'#d7e3e6',1.65);
 }
 export function floor(ctx, x1, x2, y) {
-  const g=gradient(ctx,point(0,y),point(0,y+20),[[0,'#354855'],[1,'rgba(37,60,76,0)']]);
+  const g=gradient(ctx,point(0,y),point(0,y+20),[[0,'#afc7d7'],[1,'rgba(166,194,212,0)']]);
   ctx.fillStyle=g;ctx.fillRect(x1,y,x2-x1,16);
-  line(ctx,point(x1,y),point(x2,y),'#748d98',1.6);
-  for(let x=x1+5;x<x2-7;x+=13)line(ctx,point(x,y+2),point(x-4,y+8),'#455d69',1);
+  line(ctx,point(x1,y),point(x2,y),'#617e91',1.6);
+  for(let x=x1+5;x<x2-7;x+=13)line(ctx,point(x,y+2),point(x-4,y+8),'#7995a5',1);
 }
 export function ball(ctx, p, r, color = '#79bccc') {
   const g=ctx.createRadialGradient(p.x-r*.34,p.y-r*.44,0,p.x,p.y,r*1.15);
   g.addColorStop(0,'#e9f3ec');g.addColorStop(.26,color);g.addColorStop(.78,'#3a6578');g.addColorStop(1,'#182b3b');
-  disc(ctx,p,r,g,'#94acb6');
+  disc(ctx,p,r,g,'#516e82');
 }
 export function linkRing(ctx,p,r=4.6) {
-  disc(ctx,p,r,'#162531','#c9d5d4',2);
+  disc(ctx,p,r,'#f0f7f9','#546e7a',2);
 }
 export function ropeWeight(ctx,p) {
   const g=gradient(ctx,add(p,-15,0),add(p,16,0),[[0,'#455969'],[.3,'#91a4ac'],[.68,'#566d7a'],[1,'#354856']]);
@@ -108,12 +109,12 @@ export function ropeWeight(ctx,p) {
   rect(ctx,p.x-5,p.y-8,10,7,2,'#667e88','#a3b4ba');
 }
 export function softGrid(ctx) {
-  ctx.fillStyle='rgba(121,161,180,.2)';
+  ctx.fillStyle='rgba(69,112,142,.24)';
   for(let x=10;x<W;x+=19)for(let y=11;y<H;y+=19)ctx.fillRect(x,y,1,1);
 }
 export function dashGuide(ctx,a,b){line(ctx,a,b,'#667d8d',1,[4,5]);}
 export function sceneDimension(ctx,p,r,angle,start=0) {
-  ctx.save(); ctx.strokeStyle='#af955f';ctx.lineWidth=1;
+  ctx.save(); ctx.strokeStyle='#977b3f';ctx.lineWidth=1;
   ctx.beginPath();ctx.arc(p.x,p.y,r,-angle*Math.PI/180,-start*Math.PI/180,angle<start);ctx.stroke();ctx.restore();
 }
 export const palette=colors;

@@ -87,8 +87,24 @@ main{position:relative;z-index:1}.hero{min-height:640px;padding:112px clamp(24px
   .card-copy{padding-left:12px;padding-right:12px}.card-copy h3{font-size:19px}
 }
 
-.force-visual{display:grid;place-items:center;background-color:#101e2b;background-image:linear-gradient(#283b454f 1px,transparent 1px),linear-gradient(90deg,#283b454f 1px,transparent 1px);background-size:17px 17px}
-.force-triangle{position:relative;display:block;width:66px;height:72px;border-right:2px solid #efbe80;border-top:2px solid #beabeb;transform:translateY(3px)}
-.force-triangle:before{content:"";position:absolute;right:-1px;bottom:0;width:96px;border-top:2px solid #89dfd1;transform-origin:right;transform:rotate(47deg)}
-.force-triangle:after,.force-triangle i,.force-triangle b{content:"";position:absolute;width:6px;height:6px;background:#abddd5;border-radius:50%}
-.force-triangle:after{top:-4px;left:-3px}.force-triangle i{right:-4px;bottom:-2px}.force-triangle b{right:-4px;top:-4px}
+.force-card,.experiment-card.force-card{background:#fbfdff;color:#223a4e;border-color:#a8c7da;scroll-margin-top:88px}
+.force-card .card-meta,.force-card .card-copy p{color:#496479}
+.force-card .card-meta span,.force-card .card-foot b{color:#09699b}
+.force-card .card-foot{border-color:#c6d9e5}
+.force-visual{
+  display:grid;place-items:center;
+  background-color:#dcecf8;
+  background-image:linear-gradient(rgba(66,108,137,.065) 1px,transparent 1px),linear-gradient(90deg,rgba(66,108,137,.065) 1px,transparent 1px),radial-gradient(ellipse at 50% 45%,#f4faff 0,#dcecf8 78%);
+  background-size:22px 22px,22px 22px,100% 100%;
+}
+.force-visual:after{display:none}
+#force-cover{width:min(97%,680px);height:auto;overflow:visible}
+#force-cover text{font:600 13px "Segoe UI","Microsoft YaHei",sans-serif;fill:#3f5c70}
+#force-cover .cover-force-labels text{font:italic 600 17px Georgia,serif}
+#force-cover #cover-r{fill:#006b59}#force-cover #cover-t{fill:#075f9d}#force-cover .cover-force-labels text:first-child{fill:#a4470b}
+.force-visual .scan-label{color:#3e6279}
+@media(max-width:700px){
+  .experiment-card.featured.force-card{grid-template-columns:1fr}
+  .force-card .force-visual{min-height:0;aspect-ratio:2/1}
+  .force-card .card-copy{padding:16px}
+}

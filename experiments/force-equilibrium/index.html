@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#08111b">
+  <meta name="theme-color" content="#dcecf8">
   <link rel="icon" href="../../favicon.ico">
   <link rel="stylesheet" href="style.css">
   <title>力的合成与平衡 · 物理实验室</title>
@@ -41,7 +41,7 @@
         <div class="extra-controls" id="extra" hidden></div>
         <div class="diagrams" id="diagrams" data-view="both">
           <section class="pane apparatus"><div class="pane-head"><h3><i class="pane-dot"></i>实验装置</h3><label class="toggle"><input id="vectors" type="checkbox" checked>受力箭头</label></div>
-            <canvas id="apparatus" width="440" height="284" aria-label="可拖动的实验装置，也可通过下方滑块操作"></canvas>
+            <canvas id="apparatus" width="440" height="284" aria-label="实验装置。圆柄标出可拖的位置，也可使用参数滑块" aria-describedby="action"></canvas>
           </section>
           <section class="pane graph"><div class="pane-head"><h3><i class="pane-dot"></i><span id="graph-title">受力图</span></h3>
             <button id="trace" class="small-button" aria-pressed="false">显示轨迹</button></div>
@@ -62,7 +62,7 @@
   </main>
   <dialog id="notes"><div class="dialog-head"><h2>模型说明</h2><button id="close" aria-label="关闭说明">×</button></div>
     <p>依据人教版《普通高中教科书 物理 必修第一册》第三章。题目旁标有教材印刷页码或《共点力静态、动态平衡问题》讲义例号。教材只给示意图时，界面的重力、长度等数值为教学设定。标注“改编”或“变式”的题目用于改变条件后再练习。</p>
-    <h3>如何读图</h3><p>装置图按教学尺寸绘制。箭头表示力，方向沿真实作用方向。每题的力图采用固定的牛顿标尺，可用格子比较同题各位置的力。装置上的物体尺寸与力图的标尺各自独立。</p>
+    <h3>如何读图</h3><p>圆柄标出可以抓住的部位。装置图按教学尺寸绘制，绳拉力沿绳，光滑面的支持力从接触处垂直于接触面，重力画在重心。右侧力图把箭头平移，方便比较和首尾拼接。每题的力图采用固定的牛顿标尺，可用格子比较同题各位置的力。装置上的物体尺寸与力图的标尺各自独立。</p>
     <h3>何时可以用平衡条件</h3><p>同一物体上几个力的作用点相同，或作用线交于一点，称为共点力。合力为零，物体能保持静止或匀速直线运动。缓慢调节的题按一连串平衡位置近似，播放速度只改变观察快慢。</p>
     <p>轻绳只承受拉力。光滑表面的支持力垂直接触面。将断、将滑、接触力降为零等临界题演示到题设边界。除题中另行说明，重力直接给定，需换算时取 g = 10 N/kg。</p>
   </dialog>

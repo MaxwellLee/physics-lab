@@ -8,8 +8,8 @@ export const tan = a => Math.tan(rad(a));
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const length = a => Math.hypot(a.x, a.y);
 export const colors = {
-  weight: '#ffbd79', support: '#77e1c3', pull: '#7ccfff', other: '#c4a6ff',
-  opposing: '#f39aab', sum: '#f2db8e', guide: '#708d9c'
+  weight: '#a4470b', support: '#006b59', pull: '#075f9d', other: '#6b4599',
+  opposing: '#a42e51', sum: '#795815', guide: '#587387'
 };
 export const format = (value, digits = 1) => Number(value.toFixed(digits)).toString().replace('-', '−');
 
@@ -120,7 +120,7 @@ export function solve(id, v, mode = 0, splitY = 6) {
       const N=5000*cos(30), f=.3*N, T=2500+f;
       s.forces = [pull(T*cos(30),T*sin(30),'沿坡拉力','F'), normal(-N*sin(30),N*cos(30)),
         force('滑动摩擦力','f',-f*cos(30),-f*sin(30),colors.opposing), weight(5000)];
-      s.note='匀速上行，各力保持不变。沿坡拉力约 3.80 kN，倒放仅回看上行过程。';
+      s.note='匀速上行，各力保持不变。沿坡拉力约 3.80 kN，向回拖或倒放，可重看上行时各位置的受力。';
       break;
     }
     case 'knot':

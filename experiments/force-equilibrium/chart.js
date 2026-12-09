@@ -54,30 +54,30 @@ export function prepare(topic,mode) {
 }
 function grid(ctx,cache){
   const o=cache.project(origin),pitch=cache.unit*cache.scale;
-  for(let x=o.x%pitch;x<W;x+=pitch)line(ctx,P(x,0),P(x,H),'rgba(121,159,182,.12)',.8);
-  for(let y=o.y%pitch;y<H;y+=pitch)line(ctx,P(0,y),P(W,y),'rgba(121,159,182,.12)',.8);
-  line(ctx,P(13,o.y),P(W-13,o.y),'#3c5263',.9,[3,5]);
-  line(ctx,P(o.x,10),P(o.x,H-20),'#3c5263',.9,[3,5]);
-  textAt(ctx,'每格 '+format(cache.unit)+' N',16,H-12,'#91a9b9',11);
+  for(let x=o.x%pitch;x<W;x+=pitch)line(ctx,P(x,0),P(x,H),'rgba(72,113,143,.17)',.8);
+  for(let y=o.y%pitch;y<H;y+=pitch)line(ctx,P(0,y),P(W,y),'rgba(72,113,143,.17)',.8);
+  line(ctx,P(13,o.y),P(W-13,o.y),'#7893a4',.9,[3,5]);
+  line(ctx,P(o.x,10),P(o.x,H-20),'#7893a4',.9,[3,5]);
+  textAt(ctx,'每格 '+format(cache.unit)+' N',16,H-12,'#425e72',11);
 }
 function drawFunction(ctx,s,cache,pinned){
   const lo=-25,hi=75,x0=49,x1=408,y0=246,y1=26;
   const maxY=7, minY=2.5;
   const coord=(v,F)=>P(x0+(x1-x0)*(v-lo)/(hi-lo),y0-(F-minY)*(y0-y1)/(maxY-minY));
   for(let f=3;f<=7;f++){
-    const y=coord(0,f).y;line(ctx,P(x0,y),P(x1,y),'#2b4354',1);
-    textAt(ctx,String(f),x0-11,y,'#9caebe',11,'right');
+    const y=coord(0,f).y;line(ctx,P(x0,y),P(x1,y),'#b6cad9',1);
+    textAt(ctx,String(f),x0-11,y,'#425e72',11,'right');
   }
   for(const v of [-25,0,25,50,75]){
-    const x=coord(v,3).x;line(ctx,P(x,y1),P(x,y0),'#203745',.8);textAt(ctx,v+'°',x,y0+14,'#9caebe',11,'center');
+    const x=coord(v,3).x;line(ctx,P(x,y1),P(x,y0),'#c8d9e6',.8);textAt(ctx,v+'°',x,y0+14,'#425e72',11,'center');
   }
-  textAt(ctx,'手力 / N',x0,y1-12,'#a2bac6',11);
-  textAt(ctx,'手力仰角 φ',x1,H-9,'#a2bac6',11,'right');
+  textAt(ctx,'手力 / N',x0,y1-12,'#324e63',11);
+  textAt(ctx,'手力仰角 φ',x1,H-9,'#324e63',11,'right');
   let prev=null;
   for(const st of cache.motion){const p=coord(st.v,length(st.forces[1]));if(prev)line(ctx,prev,p,colors.other,2.2);prev=p;}
-  const minimum=coord(criticalAngle,3);line(ctx,minimum,P(minimum.x,y0),'#69a998',1,[3,3]);
+  const minimum=coord(criticalAngle,3);line(ctx,minimum,P(minimum.x,y0),'#37836d',1,[3,3]);
   textAt(ctx,'3 N',minimum.x,minimum.y+15,colors.support,12,'center');
-  if(pinned)disc(ctx,coord(pinned.v,length(pinned.forces[1])),5,null,'#8c9da8');
+  if(pinned)disc(ctx,coord(pinned.v,length(pinned.forces[1])),5,null,'#617685');
   disc(ctx,coord(s.v,length(s.forces[1])),5.2,'#d7c3ff','#533e72',1.8);
 }
 export function drawChart(ctx,s,cache,trace,pinned){
@@ -93,8 +93,8 @@ export function drawChart(ctx,s,cache,trace,pinned){
       textAt(ctx,f.symbol,tip.x+(i===0?-13:12),tip.y,f.color,13,'center',true);
     });
     if((s.mode===0&&s.v>=42)||s.mode===3){
-      const cross=s.mode===0?P(217,183):P(217,116);disc(ctx,cross,4,'#ead49b');
-      textAt(ctx,'交点',cross.x+13,cross.y+10,'#eed29e',12);
+      const cross=s.mode===0?P(217,183):P(217,116);disc(ctx,cross,4,'#996715');
+      textAt(ctx,'交点',cross.x+13,cross.y+10,'#74551d',12);
     }
     return;
   }
@@ -107,7 +107,7 @@ export function drawChart(ctx,s,cache,trace,pinned){
   }
   if(pinned){
     for(const l of construction(pinned).strokes)if(l.style!=='guide')
-      arrow(ctx,project(l.a),project(l.b),'rgba(171,190,201,.42)',1,[4,4]);
+      arrow(ctx,project(l.a),project(l.b),'rgba(66,94,115,.60)',1,[4,4]);
   }
   if(trace&&cache.path.length&&!(s.id==='split'&&s.mode===0)){
     if(s.id==='vBoards'&&(!s.mode||s.v>=30)){
@@ -115,10 +115,10 @@ export function drawChart(ctx,s,cache,trace,pinned){
       const f=solve(s.id,s.mode?60:30,s.mode).forces[0],g=30;
       const cx=(f.x*f.x+f.y*f.y-g*f.y)/(2*f.x);
       ctx.save();ctx.setLineDash([3,5]);
-      disc(ctx,project(P(cx,g/2)),cache.scale*Math.hypot(cx,g/2),null,'#718677',1);
+      disc(ctx,project(P(cx,g/2)),cache.scale*Math.hypot(cx,g/2),null,'#5a7d6b',1);
       ctx.restore();
     }
-    ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle='#c9a772';ctx.lineWidth=1.7;ctx.beginPath();
+    ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle='#98701e';ctx.lineWidth=1.7;ctx.beginPath();
     cache.path.forEach((v,i)=>{const p=project(v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.stroke();ctx.restore();
   }
   const labels=[];
@@ -145,8 +145,8 @@ export function drawChart(ctx,s,cache,trace,pinned){
     textAt(ctx,'作用在猴子上',a.x+25,a.y,colors.pull,12);
     textAt(ctx,'作用在树枝上',b.x+25,b.y,colors.other,12);
   } else {
-    disc(ctx,project(origin),3,'#c7dae0','#263b49');
-    if(trace&&vertex)disc(ctx,project(vertex),4,'#f1cd8c','#7b6542');
+    disc(ctx,project(origin),3,'#f4fbff','#34556b');
+    if(trace&&vertex)disc(ctx,project(vertex),4,'#ffe1a6','#805c21');
   }
   if(s.id==='minPull'&&Math.abs(s.v-criticalAngle)<.12){
     const q=project(strokes[0].b),o=project(origin),p=project(strokes[1].b);
