@@ -219,10 +219,18 @@ export function solve(id, v, mode = 0, splitY = 6) {
       break;
     }
     case 'spaceSlope': {
-      const perpendicular=10*cos(30),f=5*Math.SQRT2;
-      s.forces=mode?[normal(0,perpendicular,'支持力'),force('重力垂直坡面分量','G⊥',0,-perpendicular,colors.weight)]:
-        [applied(5,0),force('重力沿坡分量','G∥',0,-5,colors.weight),force('滑动摩擦力','f',-5,5,colors.opposing)];
-      s.readings=[data('横向拉力',5),data('坡面支持力',perpendicular),data('滑动摩擦力',f)];
+      const G=10,c30=cos(30),s30=sin(30),N=G*c30,F=G*s30;
+      // x runs across the slope, y is horizontal toward its high edge, z is vertically up.
+      // Velocity is along the in-plane diagonal (+across, -upslope).
+      s.vectors3d=[
+        {symbol:'F',color:colors.other,x:F,y:0,z:0},
+        {symbol:'G',color:colors.weight,x:0,y:0,z:-G},
+        {symbol:'N',color:colors.support,x:0,y:-N*s30,z:N*c30},
+        {symbol:'f',color:colors.opposing,x:-F,y:F*c30,z:F*s30}
+      ];
+      s.forces=mode?[normal(0,N,'支持力'),force('重力垂直坡面分量','G⊥',0,-N,colors.weight)]:
+        [applied(F,0),force('重力沿坡分量','G∥',0,-F,colors.weight),force('滑动摩擦力','f',-F,F,colors.opposing)];
+      s.readings=[data('横向拉力',F),data('坡面支持力',N),data('滑动摩擦力',F*Math.SQRT2)];
       s.note=mode?'沿垂直坡面的方向看：支持力与重力的垂直坡面分量等大反向，手的拉力和摩擦力在这个方向的分量为零。':
         '在坡面内看：手横拉、重力分量向坡底，二者的合力沿对角线；滑动摩擦力正好沿相反方向。';
       break;

@@ -1,5 +1,5 @@
 import { colors, format } from './vector-math.js';
-import { point as P, add, line, disc, poly, anchor, cord, softGrid, textAt, vector, placeLabels, handle, floor, linkRing } from './drawing.js';
+import { point as P, add, line, disc, poly, anchor, cord, softGrid, textAt, drawCenteredForces, placeLabels, handle, floor, linkRing } from './drawing.js';
 
 export const textbookLessons=[
   {id:'removeForce',chapter:3,title:'撤去一个力，剩下的力向哪边？',source:'教材第 79 页 · 第 1 题改编',method:'平衡力与合力',
@@ -44,9 +44,31 @@ export function textbookGeometry(s){
   if(s.id==='removeForce')return {body:P(195,140),h:P(350-5*s.v,140),ropeStart:P(195,140)};
   if(s.id==='slideHeight'){
     const base=P(60,217),h=P(337,217-277*s.v/6),contact=P(187,217-127*s.v/6);
-    return {base,h,contact,body:add(contact,0,-16)};
+    const angle=Math.atan2(s.v,6),seatRadius=5;
+    const body=add(contact,-seatRadius*Math.sin(angle),-seatRadius*Math.cos(angle));
+    return {base,h,contact,body,angle,seatRadius};
   }
   return null;
+}
+
+function drawSeatedChild(ctx,g){
+  ctx.save();ctx.translate(g.contact.x,g.contact.y);ctx.rotate(-g.angle);
+  // The seat is tangent to the slide at local (0,0); downhill is to the left.
+  line(ctx,P(-1,-6),P(-14,-11),'#345374',7);
+  line(ctx,P(-14,-11),P(-23,-4),'#496f8c',6);
+  line(ctx,P(-23,-3),P(-29,-2.7),'#304a5c',4.8);
+  disc(ctx,P(0,-g.seatRadius),g.seatRadius,'#3b5877');
+  line(ctx,P(1,-8),P(8,-22),'#af4e2b',9);
+  line(ctx,P(2,-10),P(8,-22),'#df8250',6.5);
+  line(ctx,P(8,-20),P(0,-14),'#ad5937',4.8);
+  line(ctx,P(0,-14),P(-8,-17),'#dca47c',3.8);
+  const face=P(9,-31);
+  disc(ctx,face,7.1,'#edc39a','#9c7556',.8);
+  ctx.fillStyle='#634838';ctx.beginPath();
+  ctx.moveTo(2,-32);ctx.bezierCurveTo(2,-42,20,-41,16,-28);
+  ctx.lineTo(13,-29);ctx.lineTo(12,-35);ctx.quadraticCurveTo(7,-32,2,-32);ctx.fill();
+  disc(ctx,P(5,-31),.9,'#403831');disc(ctx,P(14,-30),1.7,'#e1af82');
+  ctx.restore();
 }
 
 export function drawTextbook(ctx,s,g,visible){
@@ -61,23 +83,22 @@ export function drawTextbook(ctx,s,g,visible){
       if(i)anchor(ctx,end,false);
     });
     linkRing(ctx,body,7);
-    if(visible)s.forces.forEach(f=>vector(ctx,body,f,10,labels));
+    if(visible)drawCenteredForces(ctx,body,s.forces,10,labels);
     handle(ctx,h);
   }else{
-    const {base,contact}=g, a=Math.atan2(s.v,6);
+    const {base}=g;
     floor(ctx,38,368,222);
     for(const x of [321,340])line(ctx,P(x,h.y+5),P(x,221),'#54788c',3);
     for(let y=h.y+21;y<217;y+=17)line(ctx,P(321,y),P(340,y),'#678899',3);
     poly(ctx,[base,h,add(h,0,6),add(base,0,6)],'#8ab7cc','#446e84');
     line(ctx,base,h,'#327f99',3);
-    ctx.save();ctx.translate(contact.x,contact.y);ctx.rotate(-a);
-    line(ctx,P(2,-13),P(-9,-5),'#355775',7);line(ctx,P(-9,-5),P(-17,-2),'#344e64',4);
-    line(ctx,P(2,-11),P(4,-24),'#bc5a32',11);disc(ctx,P(4,-35),7,'#dba880','#936c50');
-    line(ctx,P(4,-39),P(1,-40),'#63473e',5);line(ctx,P(4,-22),P(-8,-15),'#b07653',3);
-    ctx.restore();
-    textAt(ctx,'6 m',198,242,'#466279',14,'center');
+    drawSeatedChild(ctx,g);
+    const dimensionY=252;
+    line(ctx,P(base.x,dimensionY),P(h.x,dimensionY),'#8ca7b7',.8);
+    for(const x of [base.x,h.x])line(ctx,P(x,dimensionY-3),P(x,dimensionY+3),'#678696',1);
+    textAt(ctx,'水平跨度 6 m',base.x+50,dimensionY+10,'#466279',12,'center');
     textAt(ctx,format(s.v,2)+' m',355,(h.y+217)/2,'#466279',14);
-    if(visible)s.forces.forEach((f,i)=>vector(ctx,i===2?body:contact,f,.72,labels));
+    if(visible)drawCenteredForces(ctx,body,s.forces,.72,labels);
     handle(ctx,h);
   }
   placeLabels(ctx,labels);return true;

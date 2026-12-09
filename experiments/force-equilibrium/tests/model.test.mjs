@@ -1,4 +1,6 @@
 import './lamp.test.mjs';
+import './space-slope.test.mjs';
+import './wedge-input.test.mjs';
 import './teaching-methods.test.mjs';
 import assert from 'node:assert/strict';
 import { chapters, lessons, inputFor, criticalAngle } from '../lessons.js';
@@ -11,7 +13,6 @@ const mag=(s,i)=>length(s.forces[i]);
 const sumZero=forces=>near(length(resultant(forces)),0);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const ropeInputs=['pulleyRod','knot','breakKnot','connected','wallNet','rubber','bucket','tow','uniform','minPull'];
-const contactExamples=['stack','rampBody','tiltLimit','uniform','wallBall','wallNet','movingRamp','vBoards','connected','minPull','monkey'];
 let tested=0, states=0;
 assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
 for(let i=0;i<chapters.length;i++)assert.ok(lessons.filter(l=>l.chapter===i).length>=3);
@@ -47,12 +48,17 @@ for(const l of lessons){
         near(s.forces[0].x,0);near(s.forces[0].y,100);
         near(s.forces[3].x,-v);
       }
-      if(contactExamples.includes(l.id)){
-        const moment=s.forces.reduce((total,f,i)=>{
-          const p=origins[i];
-          return total+(p.x-g.body.x)*f.y+(p.y-g.body.y)*f.x;
-        },0);
-        near(moment,0,1e-7);
+      if(l.id==='concurrent')assert.deepEqual(origins,rodPoints(m));
+      else origins.forEach(p=>assert.deepEqual(p,g.forceCenter||g.body,l.id+' common particle origin'));
+      if(l.id==='slideHeight'){
+        const a=Math.atan2(v,6);
+        near(distance(g.contact,g.body),g.seatRadius);
+        near(g.body.x,g.contact.x-g.seatRadius*Math.sin(a));
+        near(g.body.y,g.contact.y-g.seatRadius*Math.cos(a));
+        near((g.base.y-g.contact.y)/(g.contact.x-g.base.x),v/6);
+      }
+      if(l.id==='connected'&&!m){
+        near(g.forceCenter.x,(g.b.x+g.body.x)/2);near(g.forceCenter.y,(g.b.y+g.body.y)/2);
       }
       if(g.h)assert.ok(g.h.x>=-1&&g.h.x<=441&&g.h.y>=-1&&g.h.y<=285,l.id+' drag handle in canvas');
       for(const stroke of construction(s).strokes){
@@ -63,13 +69,10 @@ for(const l of lessons){
       }
       if(l.id==='movingRamp'){
         const signedDistance=((g.body.x-g.tip.x)*.75-(g.body.y-g.tip.y))/1.25;
-        near(distance(origins[0],g.body),14);near(origins[0].y,g.tip.y+.75*(origins[0].x-g.tip.x));
         near(signedDistance,14);near(Math.hypot(g.body.x-g.a.x,g.body.y-g.a.y),151);
       }
       if(l.id==='vBoards'){
-        for(const [index,angle] of [s.leftAngle,s.rightAngle].entries()){
-          const p=origins[index];near(distance(p,g.body),g.radius);
-          near((p.x-g.base.x)*sin(angle)-(g.base.y-p.y)*cos(angle),0);
+        for(const angle of [s.leftAngle,s.rightAngle]){
           const dx=g.body.x-g.base.x,dy=g.base.y-g.body.y;
           near(Math.abs(dx*sin(angle)-dy*cos(angle)),g.radius);
         }
@@ -87,16 +90,17 @@ for(const l of lessons){
       }
       if(l.id==='wallNet'){
         near(distance(g.tie,g.a)+distance(g.guide,g.h),170);
-        near(distance(g.tie,g.body),g.radius);near(origins[1].x,g.wall);
+        near(distance(g.tie,g.body),g.radius);near(g.wall-g.body.x,g.radius);
       }
       if(l.id==='wallBall'){
-        near(distance(origins[0],g.body),g.radius);near(origins[1].x,g.base.x);
+        near(g.body.x-g.base.x,g.radius);
+        near((g.base.y-g.body.y)*cos(v)-(g.body.x-g.base.x)*sin(v),g.radius);
       }
       if(l.id==='uniform'||l.id==='tow'){
         near(distance(g.eye,g.body),30.5);
         const angle=l.id==='tow'?v:g.angle;
         near((g.h.x-g.eye.x)*sin(angle)-(g.eye.y-g.h.y)*cos(angle),0);
-        if(l.id==='uniform')assert.deepEqual(origins[0],g.eye);
+        if(l.id==='uniform')assert.deepEqual(origins[0],g.body);
       }
       if(l.id==='rubber'||l.id==='bucket'){
         near(distance(g.h,g.body),l.id==='bucket'?112:80);
@@ -122,7 +126,7 @@ for(const h of [.6,2.4,4.2]){
   const s=solve('slideHeight',h),total=resultant(s.forces);
   near(total.x,s.total.x);near(total.y,s.total.y);assert.equal(s.equilibrium,h===2.4);
 }
-for(const F of [58,80,102])near(solve('wedgeRange',F,1).forces[4].x,80-F);
+for(const F of [58,80,102])near(solve('wedgeRange',F,0).forces[4].x,80-F);
 for(const v of [0,4,8]){const s=solve('clothesline',v,1);near(mag(s,0),mag(s,1));}
 near(mag(solve('turnStop',90),1),0);
 near(mag(solve('turnStop',30),0),10);

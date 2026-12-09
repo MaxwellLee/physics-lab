@@ -20,7 +20,7 @@
     <nav id="chapters" class="chapters" aria-label="学习分类"></nav>
     <div class="layout">
       <aside class="library"><div class="library-head"><h2>本节题目</h2><span id="count"></span></div>
-        <div id="lesson-list" class="lesson-list" aria-label="题目选择"></div>
+        <div id="lesson-list" class="lesson-list" role="region" tabindex="0" aria-label="本节题目，可上下滚动"></div>
         <label class="mobile-choose">选择题目<select id="mobile-lesson"></select></label>
       </aside>
       <article class="bench">
@@ -37,7 +37,7 @@
           <button id="pin" class="pin" aria-pressed="false">定格对比</button>
         </section>
         <div class="extra-controls" id="extra" hidden></div>
-        <div id="lamp-views" class="modes lamp-views" aria-label="吊灯观察视角" hidden></div>
+        <div id="lamp-views" class="modes lamp-views" aria-label="空间装置观察视角" hidden></div>
         <div class="diagrams" id="diagrams" data-view="both">
           <section class="pane apparatus"><div class="pane-head"><h3><i class="pane-dot"></i>实验装置</h3><label class="toggle"><input id="vectors" type="checkbox" checked>受力箭头</label></div>
             <canvas id="apparatus" width="440" height="284" aria-label="实验装置。圆柄标出可拖的位置，也可使用参数滑块" aria-describedby="action"></canvas>
@@ -76,7 +76,8 @@
         <li>空间平衡 · <a href="#spaceLamp">三绳吊灯</a>、<a href="#spaceSlope">斜面上的对角线运动</a></li>
       </ol>
     </details>
-    <h3>如何读图</h3><p>圆柄标出可以抓住的部位。装置图按教学尺寸绘制，绳拉力沿绳，光滑面的支持力从接触处垂直于接触面，重力画在重心。右侧力图把箭头平移，方便比较和首尾拼接。每题的力图采用固定的牛顿标尺，可用格子比较同题各位置的力。装置上的物体尺寸与力图的标尺各自独立。</p>
+    <h3>如何读图</h3><p>圆柄标出可以抓住的部位。把物体看作质点时，用中心的一个点代表选中的物体，其所受各力从这个点画出。绳的方向告诉你拉力朝哪儿，接触面告诉你支持力朝哪儿。判断真实的力是否共点，要看它们的作用线是否交于一点；木棒判别题保留了原来的作用线。</p>
+    <p>右侧力图可以把箭头首尾相接，检验合力。每题采用固定的力标尺，方便比较各位置的读数；装置的尺寸另按教学比例绘制。</p>
     <h3>何时可以用平衡条件</h3><p>同一物体上几个力的作用点相同，或作用线交于一点，称为共点力。合力为零，物体能保持静止或匀速直线运动。缓慢调节的题按一连串平衡位置近似，播放速度只改变观察快慢。</p>
     <p>轻绳只承受拉力。光滑表面的支持力垂直接触面。将断、将滑、接触力降为零等临界题演示到题设边界。除题中另行说明，重力直接给定，需换算时取 g = 10 N/kg。</p>
   </dialog>

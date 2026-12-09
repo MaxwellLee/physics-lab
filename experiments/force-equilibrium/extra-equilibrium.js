@@ -1,13 +1,13 @@
 import { colors, cos, sin, format } from './vector-math.js';
-import { point as P, add, line, poly, disc, rect, gradient, textAt, vector, placeLabels,
+import { point as P, add, line, poly, disc, rect, gradient, textAt, drawCenteredForces, placeLabels,
   handle, anchor, cord, floor, ball, softGrid } from './drawing.js';
 
 export const extraLessons = [
   {
     id:'wedgeRange',chapter:3,title:'推力多大，斜面才站得住？',source:'讲义变式 4-5',method:'整体与隔离 · 静摩擦范围',
-    question:'先圈光滑球，再圈住球和斜面。手轻一点、重一点，地面的摩擦力会朝哪边？',
-    control:'向右的推力',range:[58,102,70,'N'],modes:['先圈小球','再圈整体'],
-    action:'把左侧推柄向右压，再试着拉回。用“再圈整体”找摩擦力换向的位置，两端都是刚要滑动的位置。',
+    question:'把球和斜面圈在一起。手向右推得更用力时，地面的摩擦力会怎样变？',
+    control:'向右的推力',range:[58,102,70,'N'],modes:['球和斜面整体','只看小球'],
+    action:'拖左侧推柄或调节滑块。看推力 F 接近、达到、超过 80 N 时，地面摩擦力 f 怎样变化。再选“只看小球”比较。',
     steps:['球重 60 N。斜面向右上推球，竖直分量是球重。按题给 cos 53° = 0.6，斜面推球 100 N，墙向左推球 80 N。',
       '一起圈住 5 kg 的斜面和 6 kg 的球。取 g = 10 m/s²，地面托住 110 N。题设最大静摩擦力等于 0.2 × 110 N = 22 N。',
       '约定向右为正。水平方向 F + f − 80 N = 0。把 f = 80 N − F 放进 −22 N ≤ f ≤ 22 N，得 58 N ≤ F ≤ 102 N。'],
@@ -28,7 +28,7 @@ export const extraLessons = [
     question:'从竖直开始，把挡板慢慢向左放平。板和斜面都光滑，哪一处最后刚好不用推球？',
     control:'挡板从竖直转过',range:[0,90,0,'°'],
     action:'抓住左侧挡板上端向左下方转。停在 30° 和 90°，比较两根支持力箭头。',
-    steps:['教学取球重 20 N、固定坡角 30°。从两个接触点向球心各画一根支持力，球的重力始终向下。',
+    steps:['教学取球重 20 N、固定坡角 30°。从球心向上画出两块板给球的支持力，各自垂直于对应板面；重力从球心竖直向下。',
       '坡面固定，坡力方向固定。挡板转动时，板力方向跟着变。在力三角形中，板力垂直于坡力时边长最短。此时挡板和斜面垂直，转角是 30°。',
       '挡板水平时能独自托住全部球重，坡力降到零。球与斜面几何上刚好接触，接触力也可以恰好为零。'],
     quiz:['挡板放到水平，刚好降为零的是哪个力？','斜面对球的支持力','挡板对球的支持力',0,'挡板的力已经竖直向上，大小恰好等于球重。']
@@ -49,29 +49,30 @@ function lineGeometry(s) {
   // at the hook is parallel to the resultant of gravity and the applied wind.
   const q=Math.sqrt(a*a*wind*wind+b2*G*G);
   const left=P(77,46),right=add(left,span,0);
-  const body=add(left,halfSpan+a*a*wind/q,b2*G/q);
+  const hook=add(left,halfSpan+a*a*wind/q,b2*G/q);
   const lean=Math.atan2(wind,G);
-  const centre=add(body,38*Math.sin(lean),38*Math.cos(lean));
-  return {body,left,right,h:s.mode?null:right,centre,lean};
+  const body=add(hook,38*Math.sin(lean),38*Math.cos(lean));
+  return {body,left,right,h:s.mode?null:right,hook,lean};
 }
 
 export function solveExtra(s) {
   const {id,v,mode}=s;
   if(id==='wedgeRange'){
     const friction=80-v;
-    s.forces=mode?[
+    const wholeSystem=mode===0;
+    s.forces=wholeSystem?[
       force('手的推力','F',v,0,colors.other),force('地面支持力','N地',0,110,colors.support),
       force('墙推球','N墙',-80,0,colors.pull),weight(110),force('地面静摩擦力','f',friction,0,colors.opposing)
     ]:[
       force('斜面推球','N坡',80,60,colors.support),force('墙推球','N墙',-80,0,colors.pull),weight(60)
     ];
-    s.note=mode?(Math.abs(friction)<1e-8?'手的推力和墙给的力已平衡，地面静摩擦力为零。':
+    s.note=wholeSystem?(Math.abs(friction)<1e-8?'推力和墙的水平作用力都是 80 N，方向相反。地面静摩擦力为零，图中 f 箭头消失。':
       '地面静摩擦力向'+(friction>0?'右':'左')+'，大小 '+format(Math.abs(friction),1)+' N。'+(Math.abs(friction)>=22-1e-8?'已经达到静摩擦上限。':'还没达到 22 N 的静摩擦上限。')):
-      '球保持静止、坡角固定。改变手的推力时，球所受的三个力都不变。';
+      '手对斜面的推力是 '+format(v,2)+' N。小球静止，坡角和球重固定，所以坡推球的力保持 100 N，墙推球的力保持 80 N。选“球和斜面整体”看地面摩擦力换向。';
     s.readings=s.forces.map(f=>reading(f.name,magnitude(f)));
   }else if(id==='clothesline'){
     const g=lineGeometry(s), wind=mode?v:0;
-    const unit=p=>({x:(p.x-g.body.x)/distance(p,g.body),y:(g.body.y-p.y)/distance(p,g.body)});
+    const unit=p=>({x:(p.x-g.hook.x)/distance(p,g.hook),y:(g.hook.y-p.y)/distance(p,g.hook)});
     const u=unit(g.left),w=unit(g.right),T=20/(u.y+w.y);
     s.forces=[force('左绳拉力','T左',T*u.x,T*u.y,colors.pull),force('右绳拉力','T右',T*w.x,T*w.y,colors.support),weight(20)];
     if(mode)s.forces.push(force('风力','F风',wind,0,colors.other));
@@ -98,7 +99,7 @@ export function extraGeometry(s){
     const wedgeCentre=P(145+(footY-tip.y)/4,footY-(footY-tip.y)/3);
     const centre=P((5*wedgeCentre.x+6*ballCentre.x)/11,(5*wedgeCentre.y+6*ballCentre.y)/11);
     const push=P(145,179), floorX=centre.x+(s.v*(footY-push.y)-80*(footY-ballCentre.y))/110;
-    return {body:s.mode?centre:ballCentre,h:P(60+(s.v-58)*.94,push.y),tip,
+    return {body:s.mode===0?centre:ballCentre,h:P(60+(s.v-58)*.94,push.y),tip,
       wedgeTip:P(145+(footY-tip.y)*.75,footY),ballCentre,wall,footY,centre,push,r,
       onWall:P(wall,ballCentre.y),onSlope:add(ballCentre,-r*.8,r*.6),onFloor:P(floorX,footY)};
   }
@@ -116,7 +117,7 @@ function stageWedge(ctx,points){
   poly(ctx,points,material,'#648190',1.5);
 }
 function shirt(ctx,g){
-  ctx.save();ctx.translate(g.body.x,g.body.y);ctx.rotate(-g.lean);
+  ctx.save();ctx.translate(g.hook.x,g.hook.y);ctx.rotate(-g.lean);
   line(ctx,P(0,0),P(0,10),'#526e7b',2);
   poly(ctx,[P(0,10),P(-21,23),P(21,23)],null,'#536e7b',1.75);
   poly(ctx,[P(-8,14),P(-18,18),P(-30,28),P(-22,37),P(-16,32),P(-16,59),P(16,59),P(16,32),P(22,37),P(30,28),P(18,18),P(8,14),P(5,19),P(-4,19)],'#f2b486','#ae754f',1.3);
@@ -124,7 +125,7 @@ function shirt(ctx,g){
   ctx.restore();
 }
 export function drawExtraScene(ctx,s,g,visible){
-  let origins,scale;
+  let scale;
   if(!g||!['wedgeRange','clothesline','turnStop'].includes(s.id))return false;
   softGrid(ctx);
   if(s.id==='clothesline'){
@@ -137,14 +138,14 @@ export function drawExtraScene(ctx,s,g,visible){
       disc(ctx,pt,3.7,'#c0ceca','#536b73');
       textAt(ctx,label,pt.x-10,pt.y-13,'#425e70',12,'right',true);
     }
-    cord(ctx,g.left,g.body);cord(ctx,g.body,g.right);shirt(ctx,g);
+    cord(ctx,g.left,g.hook);cord(ctx,g.hook,g.right);shirt(ctx,g);
     if(!s.mode){
       line(ctx,g.left,add(g.left,0,48),'#819aa9',1,[3,4]);
-      ctx.beginPath();ctx.arc(g.left.x,g.left.y,27,Math.atan2(g.body.y-g.left.y,g.body.x-g.left.x),Math.PI/2);
+      ctx.beginPath();ctx.arc(g.left.x,g.left.y,27,Math.atan2(g.hook.y-g.left.y,g.hook.x-g.left.x),Math.PI/2);
       ctx.lineWidth=1.1;ctx.strokeStyle='#9a763a';ctx.stroke();textAt(ctx,'θ',g.left.x+7,g.left.y+36,'#7b5e2e',11);
     }
-    disc(ctx,g.body,3.5,'#f1f9fc','#536e79',1.4);
-    origins=[g.body,g.body,g.centre,g.centre];scale=1.6;
+    disc(ctx,g.hook,3.5,'#f1f9fc','#536e79',1.4);
+    scale=1.6;
   }else if(s.id==='wedgeRange'){
     floor(ctx,58,334,g.footY);
     rect(ctx,g.wall,57,11,g.footY-57,1,'#b8cdd7','#6e899a');
@@ -153,17 +154,17 @@ export function drawExtraScene(ctx,s,g,visible){
     line(ctx,g.h,g.push,'#a98767',4);rect(ctx,g.push.x-3,g.push.y-6,3,12,1,'#8f7059');
     ball(ctx,g.ballCentre,g.r);textAt(ctx,'A',178,199,'#3a5463',13,'center',true);
     textAt(ctx,'B',g.ballCentre.x,g.ballCentre.y-28,'#3a5463',13,'center',true);
-    origins=s.mode?[g.push,g.onFloor,g.onWall,g.centre,g.onFloor]:[g.onSlope,g.onWall,g.ballCentre];scale=.62;
+    scale=.74;
   }else{
     stageWedge(ctx,[g.pivot,g.tip,P(g.tip.x,g.pivot.y)]);
     line(ctx,g.pivot,g.h,'#536f7e',5);line(ctx,g.pivot,g.h,'#bcd0dc',2);
     ball(ctx,g.body,g.r);anchor(ctx,g.pivot,false);
     textAt(ctx,'O',g.pivot.x-6,g.pivot.y+16,'#465d70',12,'center',true);
     textAt(ctx,'30°',g.pivot.x+44,g.pivot.y-9,'#496273',11);
-    origins=[g.onBoard,g.onSlope,g.body];scale=3.9;
+    scale=3.9;
   }
   if(visible){
-    const labels=[];s.forces.forEach((f,i)=>vector(ctx,origins[i],f,scale,labels));placeLabels(ctx,labels);
+    const labels=[];drawCenteredForces(ctx,g.body,s.forces,scale,labels);placeLabels(ctx,labels);
   }
   if(g.h)handle(ctx,g.h);
   return true;
@@ -172,7 +173,7 @@ export function drawExtraScene(ctx,s,g,visible){
 export function extraWorked(s){
   if(s.id==='clothesline')return s.mode?'固定杆距 1.8 m。两绳合力 = √(20² + '+format(s.v)+'²) N = '+format(Math.hypot(20,s.v),2)+' N。':
     'sin θ = 杆距 / 总绳长 = '+format(s.v,2)+' / 3。T = 20 / (2 cos θ) = '+format(magnitude(s.forces[0]),2)+' N。';
-  if(s.id==='wedgeRange')return s.mode?'取向右为正，f = 80 N − F，且 |f| ≤ 22 N。静止允许的推力范围为 58 N ≤ F ≤ 102 N。':
+  if(s.id==='wedgeRange')return s.mode===0?'取向右为正，f = 80 N − '+format(s.v,2)+' N = '+format(80-s.v,2)+' N。由 |f| ≤ 22 N 得 58 N ≤ F ≤ 102 N。':
     'N坡 = 60 / 0.6 = 100 N。N墙 = N坡 × 0.8 = 80 N。';
   if(s.id==='turnStop')return '设转角为 φ、坡角为 30°。N板 = 20 sin 30° / cos(φ − 30°) = '+format(magnitude(s.forces[0]),2)+' N，N坡 = 20 cos φ / cos(φ − 30°) = '+format(magnitude(s.forces[1]),2)+' N。';
   return '';

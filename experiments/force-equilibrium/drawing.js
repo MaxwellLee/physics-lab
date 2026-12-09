@@ -54,12 +54,22 @@ export function arrow(ctx, start, end, color, width = 2.3, dash = []) {
   line(ctx,start,add(neck,u*1.8,v*1.8),color,width,dash);
   poly(ctx,[end,add(neck,-v*half,u*half),add(neck,v*half,-u*half)],color);
 }
-export function vector(ctx, origin, f, scale, labels, dx = 0, dy = 0) {
+export function vector(ctx, origin, f, scale, labels, dx = 0, dy = 0, width = 2.3) {
   const end=add(origin, f.x*scale, -f.y*scale);
-  arrow(ctx,origin,end,f.color);
+  arrow(ctx,origin,end,f.color,width);
   if(labels && length(f) > .025) labels.push({pos:end, str:f.symbol, color:f.color,
     dx:dx || (f.x < -0.05 ? -12 : 12), dy:dy || (f.y > 0.05 ? -8 : 8)});
   return end;
+}
+export function drawCenteredForces(ctx,center,forces,scale,labels) {
+  // Keep shorter arrows visible when two forces on the same body point the same way.
+  const ordered=[...forces].sort((a,b)=>length(b)-length(a));
+  ordered.forEach((f,i)=>{
+    const twin=ordered.findIndex((other,j)=>j!==i&&Math.hypot(f.x-other.x,f.y-other.y)<1e-7);
+    const first=twin>i;
+    vector(ctx,center,f,scale,labels,twin<0?0:first?-17:17,0,first?6:2.3);
+  });
+  disc(ctx,center,2.2,'#29485b','#fff',1);
 }
 export function placeLabels(ctx, labels) {
   const taken=[];

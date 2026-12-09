@@ -1,7 +1,9 @@
 import { transferCases } from './transfer-cases.js';
 import { extraWorked } from './extra-equilibrium.js';
 import { methodWorked } from './method-scenes.js';
-import { createLampView } from './lamp.js';
+import { createSpatialView } from './spatial-view.js';
+import { lampScene } from './lamp.js';
+import { slopeScene } from './space-slope.js';
 import { chapters, lessons, inputFor } from './lessons.js';
 import { solve, clamp, format, colors, length } from './model.js';
 import { apparatus, gripAt, drawApparatus } from './apparatus.js';
@@ -15,7 +17,8 @@ let topic, mode, value, splitY, pinned, cache, track, current, layout;
 let playing=false, reverse=false, speed=1, stamp=0, animation=0, drag=null;
 let forceLabels=[], valueSpans=[];
 let predicting=false;
-const lamp=createLampView({canvas:stage,controls:$('lamp-views'),getState:()=>current,setAngle:v=>setValue(v,true),stop,redraw:render});
+const spatial=createSpatialView({canvas:stage,controls:$('lamp-views'),getState:()=>current,
+  setValue:v=>setValue(v,true),stop,redraw:render,scenes:{spaceLamp:lampScene,spaceSlope:slopeScene}});
 const button=(label,fn)=>{
   const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;
 };
@@ -23,6 +26,7 @@ function element(tag,content) {const el=document.createElement(tag);el.textConte
 function range() {return inputFor(topic,mode);}
 function quantity(v) {const unit=range()[3];return format(v,unit==='°'?2:1)+(unit==='°'?'':' ')+unit;}
 function chartTitle() {
+  if(topic.id==='wedgeRange')return mode?'小球三力的首尾相接图':'整体外力的首尾相接图';
   if(topic.id==='spaceLamp')return topic.modes[mode];
   if(topic.id==='spaceSlope')return mode?'垂直坡面的力图':'坡面内的力三角形';
   return ({chain:'各力首尾相接与合力',free:'受力图',balance:'力的首尾相接图',sum:'力的合成图',split:'力的分解图',pair:'相互作用力',function:'手力随方向的变化',lines:'力的作用线'})[current.graph];
@@ -83,6 +87,13 @@ function selectFromUrl(){
     const b=button('',()=>navigate(l.id));b.append(element('b',l.title),element('small',l.method));
     b.setAttribute('aria-current',String(topic.id===l.id));return b;
   }));
+  const list=$('lesson-list');
+  if(list.clientHeight && list.scrollHeight>list.clientHeight){
+    const row=list.querySelector('[aria-current="true"]').getBoundingClientRect();
+    const box=list.getBoundingClientRect();
+    if(row.top<box.top)list.scrollTop+=row.top-box.top;
+    if(row.bottom>box.bottom)list.scrollTop+=row.bottom-box.bottom;
+  }
   $('mobile-lesson').replaceChildren(...group.map(l=>new Option(l.title,l.id,false,l.id===topic.id)));
   $('prev').disabled=topic===lessons[0];$('next').disabled=topic===lessons.at(-1);
   $('solution').open=false;
@@ -130,6 +141,7 @@ function rebuild() {
     extra.append(label,input,output);
   }
   if(topic.id==='rampPush')extra.append(button('定位到摩擦换向',()=>{stop();setValue(20/Math.sqrt(3));}));
+  if(topic.id==='wedgeRange'&&mode===0)extra.append(button('定位到摩擦换向',()=>{stop();setValue(80);}));
   if(topic.id==='lamiRing')extra.append(button('定位到左绳力最大',()=>{stop();setValue(60);}));
   if(topic.id==='removeForce')extra.append(button('撤去整股拉力',()=>{stop();setValue(8);}));
   if(topic.id==='slideHeight')extra.append(button('定位到匀速高度',()=>{stop();setValue(2.4);}));
@@ -141,7 +153,7 @@ function rebuild() {
   const varying=cache.path.some(p=>Math.hypot(p.x-cache.path[0].x,p.y-cache.path[0].y)>.01);
   $('trace').hidden=!varying||current.graph==='function'||current.graph==='lines';
   updateTraceLabel();
-  stage.style.touchAction=layout.h||topic.id==='spaceLamp'?'none':'pan-y';
+  stage.style.touchAction=layout.h||['spaceLamp','spaceSlope'].includes(topic.id)?'none':'pan-y';
   $('graph-title').textContent=chartTitle();
 }
 function makeReadings(s) {
@@ -159,8 +171,7 @@ function makeReadings(s) {
 }
 function render() {
   current=solve(topic.id,value,mode,splitY);layout=apparatus(current);
-  const isLamp=current.id==='spaceLamp';
-  lamp.setActive(isLamp);
+  const isSpatial=spatial.setScene(current.id);
   const [lo,hi]=range();
   $('parameter').value=String(Math.round(1000*(value-lo)/(hi-lo)));
   $('parameter').setAttribute('aria-valuetext',quantity(value));$('value').textContent=quantity(value);
@@ -171,9 +182,9 @@ function render() {
   makeReadings(current);current.readings.forEach((r,i)=>valueSpans[i].textContent=format(r.value,2));
   const a=begin(stage);if(a){
     const showForces=$('vectors').checked&&!predicting;
-    if(isLamp)lamp.draw(a,current,showForces,pinned);
+    if(isSpatial)spatial.draw(a,current,showForces,pinned);
     else drawApparatus(a,current,layout,showForces);
-    if(pinned&&!isLamp){
+    if(pinned&&!isSpatial){
       const ghost=apparatus(pinned),p=ghost.h||ghost.body;
       disc(a,p,11,null,'#597381',1);
       textAt(a,'定格',p.x+10,p.y+16,'#385566',10,'left',true);
@@ -301,7 +312,7 @@ $('play').onclick=()=>{
 };
 $('reverse').onclick=()=>{reverse=!reverse;syncPlay();};
 $('speed').onclick=()=>{const speeds=[.5,1,2];speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];syncPlay();};
-$('reset').onclick=()=>{resetInputs();lamp.reset();render();};
+$('reset').onclick=()=>{resetInputs();spatial.reset();render();};
 $('pin').onclick=()=>{pinned=pinned?null:current;syncPin();render();};
 $('trace').onclick=()=>{const b=$('trace');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));track=[];updateTraceLabel();render();};
 $('view').onchange=()=>{$('diagrams').dataset.view=$('view').value;render();};

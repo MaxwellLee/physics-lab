@@ -4,7 +4,7 @@ import { textbookGeometry, drawTextbook } from './textbook-exercises.js';
 import { colors, cos, sin, tan, rad, format } from './model.js';
 import { criticalAngle } from './lessons.js';
 import { drawSofa, drawMonkey, drawBucket } from './illustrations.js';
-import { point as P, add, line, poly, disc, rect, gradient, textAt, arrow, vector, placeLabels,
+import { point as P, add, line, poly, disc, rect, gradient, textAt, arrow, vector, drawCenteredForces, placeLabels,
   handle, anchor, cord, floor, ball, linkRing, ropeWeight, softGrid, dashGuide, sceneDimension } from './drawing.js';
 
 const polar = (p, len, angle) => add(p,len*cos(angle),-len*sin(angle));
@@ -48,7 +48,7 @@ export function apparatus(s) {
     case 'resultant': body=P(139,168);return {body,h:polar(body,40,v)};
     case 'bucket':
       body=P(220,159);a=polar(body,112,90+v/2);
-      return {body,a,otherGrip:a,h:polar(body,112,90-v/2)};
+      return {body,a,otherGrip:a,h:polar(body,112,90-v/2),forceCenter:add(body,0,39)};
     case 'split': body=P(235,217);return {body,h:s.mode?polar(body,132,90-v):add(body,s.left.x*13,-s.left.y*13)};
     case 'knownPart': body=P(135,71);return {body,h:add(body,v*.69,0)};
     case 'knot':
@@ -65,7 +65,9 @@ export function apparatus(s) {
     case 'connected': {
       a=P(104,38);b=add(a,100*sin(v),100*cos(v));
       const mid=Math.hypot(10,s.horizontal);
-      body=add(b,104*s.horizontal/mid,104*10/mid);return {a,b,body,h:add(body,74,0),ropeStart:body};
+      body=add(b,104*s.horizontal/mid,104*10/mid);
+      const forceCenter=s.mode?body:P((b.x+body.x)/2,(b.y+body.y)/2);
+      return {a,b,body,h:add(body,74,0),ropeStart:body,forceCenter};
     }
     case 'bracket':
       wall=272;body=P(187,62);return {wall,body,h:P(wall,body.y+(wall-body.x)*tan(v))};
@@ -115,44 +117,10 @@ export function gripAt(id,layout,p,radius=20) {
   }
   return null;
 }
-// Positions in the apparatus drawing. The separate vector diagram can translate arrows.
+// Particle-model arrows share a point. The rod lesson explicitly investigates lines of action.
 export function forceOrigins(s,g) {
-  const {id,mode,v}=s, {body,angle,radius}=g;
-  switch(id){
-    case 'concurrent': return rodPoints(mode);
-    case 'monkey': return [g.grasp,body];
-    case 'sofa': {
-      // This translational model represents the distributed floor support at a fixed point.
-      const contact=P(body.x,204);
-      return [contact,body,P(126,164),contact];
-    }
-    case 'stack': {
-      const floorContact=P(200+v*(203-182.5)/30,203), interfacePoint=P(200,162), eye=g.ropeStart;
-      if(mode===0)return [interfacePoint,body];
-      return mode===1?[floorContact,interfacePoint,body,eye,floorContact]:[floorContact,body,eye,floorContact];
-    }
-    case 'rampBody':
-    case 'tiltLimit': {
-      const contact=add(body,0,15/cos(angle));
-      return [contact,contact,body];
-    }
-    case 'uniform': {
-      // Friction acts down the slope. Place the floor resultant through the centre of mass.
-      const contact=add(polar(body,4.5,angle),15*sin(angle),15*cos(angle));
-      return [g.eye,contact,contact,body];
-    }
-    case 'bucket': return [body,body,add(body,0,39)];
-    case 'wallNet': return [g.tie,P(g.wall,body.y),body];
-    case 'wallBall': return [add(body,radius*sin(v),radius*cos(v)),add(body,-radius,0),body];
-    case 'connected': return [
-      mode?toward(body,g.b,13.5):toward(g.b,g.a,13.5),add(body,13.5,0),
-      mode?body:P((g.b.x+body.x)/2,(g.b.y+body.y)/2)
-    ];
-    case 'movingRamp': return [add(body,-14*sin(criticalAngle),14*cos(criticalAngle)),toward(body,g.a,14),body];
-    case 'vBoards': return [polar(body,-radius,s.leftAngle-90),polar(body,-radius,s.rightAngle+90),body];
-    case 'minPull': return [toward(body,g.a,14),toward(body,g.h,14),body];
-    default: return s.forces.map(()=>body);
-  }
+  if(s.id==='concurrent')return rodPoints(s.mode);
+  return s.forces.map(()=>g.forceCenter||g.body);
 }
 
 function wedge(ctx, base, tip, foot) {
@@ -210,7 +178,7 @@ export function drawApparatus(ctx,s,g,visible) {
     else scale=2.6;
     if(id==='tow'||id==='gravitySplit'){
       drawForces=false;
-      if(visible)drawParts(ctx,id==='tow'?g.eye:body,s.parts,scale,labels,s.forces[0]);
+      if(visible)drawParts(ctx,body,s.parts,scale,labels,s.forces[0]);
     }
     if(g.angle>5){sceneDimension(ctx,base,33,g.angle);textAt(ctx,format(g.angle)+'°',base.x+40,base.y-8,'#73561e',11);}
   } else switch(id){
@@ -239,7 +207,7 @@ export function drawApparatus(ctx,s,g,visible) {
     }
     case 'stack':
       floor(ctx,64,375,203); block(ctx,P(200,182.5),0,105,41,mode!==0);block(ctx,P(200,145),0,66,34,mode!==1);
-      textAt(ctx,'A',199,144,'#172b30',15,'center');textAt(ctx,'B',198,183,'#172b30',15,'center');
+      textAt(ctx,'A',177,140,'#172b30',13,'center');textAt(ctx,'B',158,177,'#172b30',13,'center');
       cord(ctx,g.ropeStart,h);scale=2.4;break;
     case 'rubber':
       dashGuide(ctx,P(103,125),P(321,125));textAt(ctx,'目标 O',320,117,colors.sum,12,'right',true);
@@ -319,8 +287,8 @@ export function drawApparatus(ctx,s,g,visible) {
       drawForces=false;
       if(visible){
         const k=2.1;
-        s.vectors3d.forEach((f,i)=>arrow(ctx,body,proj(body,f.x*k,f.y*k,f.z*k),[colors.support,colors.pull,colors.other][i]));
         const centre=add(body,0,18);
+        s.vectors3d.forEach((f,i)=>arrow(ctx,centre,proj(centre,f.x*k,f.y*k,f.z*k),[colors.support,colors.pull,colors.other][i]));
         arrow(ctx,centre,proj(centre,0,0,-30*k),colors.weight);
       }break;
     }
@@ -340,7 +308,9 @@ export function drawApparatus(ctx,s,g,visible) {
   }
   if(drawForces&&visible){
     const origins=forceOrigins(s,g);
-    s.forces.forEach((f,i)=>vector(ctx,origins[i],f,scale,labels));
+    if(id==='concurrent'){
+      s.forces.forEach((f,i)=>vector(ctx,origins[i],f,scale,labels));
+    }else drawCenteredForces(ctx,origins[0],s.forces,scale,labels);
   }
   if(g.otherGrip)handle(ctx,g.otherGrip);
   if(h)handle(ctx,h);
