@@ -8,7 +8,7 @@
     "preview": "node ./scripts/serve.mjs 8766",
     "build": "npm run build:eclipse && npm run build:galaxy && npm run build:circuit-bench && npm run build:heat-engine && npm run build:sound-lab && npm run build:trigonometry",
     "build:trigonometry": "esbuild ./experiments/trigonometry/app.js --bundle --format=iife --target=es2020 --minify --outfile=./experiments/trigonometry/app.bundle.js",
-    "test:trigonometry": "node --test ./experiments/trigonometry/tests/model.test.mjs",
+    "test:trigonometry": "node --test ./experiments/trigonometry/tests/*.test.mjs",
     "build:sound-lab": "esbuild ./experiments/sound-lab/app.js --bundle --format=iife --target=es2020 --minify --outfile=./experiments/sound-lab/app.bundle.js",
     "test:sound-lab": "node ./experiments/sound-lab/tests/model.test.mjs",
     "test:sound-lab:browser": "node ./experiments/sound-lab/tests/browser.smoke.mjs",

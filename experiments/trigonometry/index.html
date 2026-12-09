@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#09121a">
+  <meta name="theme-color" content="#dcecf8">
   <meta name="description" content="转动单位圆上的小灯，亲手描出三角函数图像，学习公式与周期运动。">
   <title>三角函数实验室 · 物理实验室</title>
   <link rel="icon" href="../../favicon.ico">
@@ -18,10 +18,7 @@
   </header>
   <main>
     <div class="heading">
-      <div><p class="chapter">人教 A 版<span></span>必修第一册 · 第五章</p>
-        <h1>三角函数实验室</h1>
-        <p class="subtitle" id="subtitle">转动轮边的小灯，在记录纸上画出它的高低。</p>
-      </div>
+      <h1>三角函数实验室</h1>
       <nav id="lessons" aria-label="选择课程">
         <button data-lesson="0" aria-pressed="true"><b>01</b> 转轮画图</button>
         <button data-lesson="1" aria-pressed="false"><b>02</b> 找角与公式</button>
@@ -42,8 +39,8 @@
         </div>
         <svg id="drawing" role="img" aria-label="可拖动的单位圆与函数记录纸" viewBox="0 0 900 326">
           <defs>
-            <radialGradient id="disc-glow" cx=".44" cy=".43" r=".7"><stop stop-color="#183e46"/><stop offset="1" stop-color="#0e232d"/></radialGradient>
-            <linearGradient id="fill-wave" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#57dbcf" stop-opacity=".22"/><stop offset="1" stop-color="#57dbcf" stop-opacity="0"/></linearGradient>
+            <radialGradient id="disc-glow" cx=".44" cy=".43" r=".7"><stop stop-color="#fbfdff"/><stop offset="1" stop-color="#dceef9"/></radialGradient>
+            <linearGradient id="fill-wave" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#0e86c6" stop-opacity=".20"/><stop offset="1" stop-color="#0e86c6" stop-opacity=".02"/></linearGradient>
           </defs>
           <g id="paper"></g><g id="path-layer"></g><g id="live-layer"></g>
         </svg>
@@ -51,6 +48,9 @@
           <div><span id="read-key-a">转过的角 θ</span><strong id="read-a"></strong></div>
           <div><span id="read-key-b">左右 · cos θ</span><strong id="read-b"></strong></div>
           <div><span id="read-key-c">高低 · sin θ</span><strong id="read-c"></strong></div>
+        </div>
+        <div id="mobile-practice" class="mobile-practice" hidden>
+          <span id="mobile-reading"></span><button type="button" id="plot-return">回到这道题 ↓</button>
         </div>
         <section class="wheel-panel" id="wheel-panel" hidden aria-label="转轮参数，每次改变一项">
           <div class="params">
@@ -85,6 +85,9 @@
           <div class="task-picker"><span id="progress" aria-hidden="true"></span><select id="task-picker" aria-label="选择课堂任务"></select></div>
         </div>
         <div id="step-nav" class="step-nav" aria-label="切换课堂任务"></div>
+        <nav id="study-modes" class="segmented study-modes" aria-label="找角与公式学习方式" hidden>
+          <button data-study="hunt">找角</button><button data-study="recall">公式</button><button data-study="practice">题型训练</button>
+        </nav>
         <div class="lesson-body" id="lesson-body"></div>
         <div class="lesson-foot"><button id="previous">← 上一步</button><button id="next" class="accent-button">下一步 →</button></div>
       </aside>

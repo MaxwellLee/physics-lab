@@ -2,17 +2,63 @@ export const RAD = Math.PI / 180;
 export const TIME_END = 16;
 export const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 export const wrap = (angle) => ((angle % 360) + 360) % 360;
+const axisPoints = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
 
 export function unitPoint(degrees) {
-  const clean = (n) => (Math.abs(n) < 1e-12 ? 0 : n);
-  const x = clean(Math.cos(degrees * RAD));
-  const y = clean(Math.sin(degrees * RAD));
-  return { x, y, tan: x === 0 ? null : y / x };
+  // Measure from the nearest axis so an exact pole and a nearby finite reading stay distinct.
+  const quarter = Math.round(degrees / 90);
+  const [ax, ay] = axisPoints[((quarter % 4) + 4) % 4];
+  const delta = (degrees - quarter * 90) * RAD;
+  const cos = Math.cos(delta),
+    sin = Math.sin(delta);
+  const x = ax * cos - ay * sin || 0,
+    y = ay * cos + ax * sin || 0;
+  return { x, y, tan: x === 0 ? null : y / x || 0 };
 }
 
 export function trigValue(kind, degrees) {
   const point = unitPoint(degrees);
   return kind === 'sin' ? point.y : kind === 'cos' ? point.x : point.tan;
+}
+
+const tanScales = [2, 5, 10, 20, 50, 100, 200, 500, 1000];
+
+// Separate thresholds for expanding and shrinking keep the axes still near a scale boundary.
+export function tangentScale(value, previous = tanScales[0]) {
+  if (value === null) return previous;
+  const magnitude = Math.abs(value);
+  const fit = tanScales.find((span) => magnitude <= span) ?? tanScales[tanScales.length - 1];
+  if (fit < previous && magnitude > 0.8 * fit) {
+    return tanScales[tanScales.indexOf(fit) + 1];
+  }
+  return fit;
+}
+
+// Intersect each monotone branch with the actual viewport before sampling it.
+// Angle samples describe the bend; extra y samples reach even a very steep end smoothly.
+export function tangentBranches(start, end, limit) {
+  const halfWidth = Math.atan(limit) / RAD;
+  const parts = [];
+  const first = Math.ceil((start - halfWidth) / 180);
+  const last = Math.floor((end + halfWidth) / 180);
+  for (let turn = first; turn <= last; turn++) {
+    const centre = turn * 180;
+    const low = Math.max(start, centre - halfWidth);
+    const high = Math.min(end, centre + halfWidth);
+    const angles = new Set([low, high]);
+    for (let a = Math.ceil(low / 2) * 2; a < high; a += 2) angles.add(a);
+    for (let j = -31; j <= 31; j++) {
+      const a = centre + Math.atan((limit * j) / 32) / RAD;
+      if (a > low && a < high) angles.add(a);
+    }
+    parts.push([...angles].sort((a, b) => a - b).map((a) => [a, trigValue('tan', a)]));
+  }
+  return parts;
 }
 
 export function wheelAngle(time, { period, phase }) {
@@ -36,6 +82,17 @@ export function nice(n, precision = 2) {
   return Number(n.toFixed(precision)).toString().replace('-', '−');
 }
 
+export function angleDegrees(degrees) {
+  const rounded = Number(degrees.toFixed(1));
+  if (Math.abs(rounded % 180) === 90 && rounded !== degrees) {
+    // A finite tangent should never be labelled as lying exactly on its asymptote.
+    const digits = Math.min(14, 1 - Math.floor(Math.log10(Math.abs(rounded - degrees))));
+    const value = Number(degrees.toFixed(digits));
+    return String(value === rounded ? degrees : value).replace('-', '−') + '°';
+  }
+  return nice(degrees, 1) + '°';
+}
+
 const knownValues = [
   [0, '0'],
   [1 / 2, '1/2'],
@@ -48,6 +105,9 @@ const knownValues = [
 
 export function exact(n) {
   if (n === null) return '无定义';
+  // Preserve a tiny nonzero horizontal coordinate when a tangent is close to a pole.
+  if (n !== 0 && Math.abs(n) < 0.001) return String(Number(n.toPrecision(3))).replace('-', '−');
+  if (Math.abs(n) >= 1e6) return n.toExponential(2).replace('-', '−');
   const found = knownValues.find(([value]) => Math.abs(Math.abs(n) - value) < 1e-8);
   return found ? (n < -1e-8 ? '−' : '') + found[1] : nice(n, 3);
 }
@@ -58,7 +118,7 @@ export function radians(degrees) {
   for (const denominator of [1, 2, 3, 4, 6, 12]) {
     const scaled = (Math.abs(degrees) * denominator) / 180;
     const numerator = Math.round(scaled);
-    if (Math.abs(scaled - numerator) < 1e-8) {
+    if (Math.abs(degrees) === (numerator * 180) / denominator) {
       return sign + (numerator === 1 ? '' : numerator) + 'π' + (denominator === 1 ? '' : '/' + denominator);
     }
   }

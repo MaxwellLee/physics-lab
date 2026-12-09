@@ -1,6 +1,6 @@
 export const lessons = [
   {
-    subtitle: '转动轮边的小灯，在记录纸上画出它的高低。',
+
     notes: [
       [
         '5.1　方向与弧度',
@@ -95,7 +95,7 @@ export const lessons = [
     ],
   },
   {
-    subtitle: '用折纸、照镜子和选点，把图上的发现写成算式。',
+
     notes: [
       [
         '特殊角从哪里来',
@@ -195,7 +195,7 @@ export const lessons = [
     ],
   },
   {
-    subtitle: '把转角换成时间，看看轮边的小灯离地多高。',
+
     notes: [
       [
         '5.6　从单位圆到真实轮子',

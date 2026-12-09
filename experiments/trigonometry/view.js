@@ -1,10 +1,13 @@
 import {
   RAD,
   TIME_END,
+  angleDegrees,
   curveSegments,
   exact,
   nice,
   radians,
+  tangentBranches,
+  tangentScale,
   trigValue,
   unitPoint,
   wheelAngle,
@@ -12,7 +15,14 @@ import {
   wrap,
 } from './model.js';
 
-const ink = { grid: '#233843', axis: '#52717e', quiet: '#37525f', mint: '#70e1cd', gold: '#ffcc79' };
+const ink = {
+  grid: 'var(--plot-grid)',
+  axis: 'var(--plot-axis)',
+  quiet: 'var(--plot-guide)',
+  mint: 'var(--plot-curve)',
+  gold: 'var(--plot-warm)',
+  surface: 'var(--plot-surface)',
+};
 const num = (value) => Number(value.toFixed(2));
 const line = (x1, y1, x2, y2, stroke, width = 1, extra = '') =>
   `<line x1="${num(x1)}" y1="${num(y1)}" x2="${num(x2)}" y2="${num(y2)}" stroke="${stroke}" stroke-width="${width}" ${extra}/>`;
@@ -21,7 +31,7 @@ const circle = (x, y, r, fill, stroke = 'none', width = 1) =>
 const label = (x, y, value, cls = 'tick', anchor = 'middle') =>
   `<text x="${num(x)}" y="${num(y)}" class="${cls}" text-anchor="${anchor}">${value}</text>`;
 const dash = 'stroke-dasharray="4 5"';
-const formatAngle = (a, s) => (s.unit === 'rad' ? radians(a) : nice(a, 1) + '°');
+const formatAngle = (a, s) => (s.unit === 'rad' ? radians(a) : angleDegrees(a));
 
 export function domain(s) {
   return s.lesson === 2 ? [0, TIME_END] : [s.window, s.window + 360];
@@ -33,7 +43,7 @@ export function valueAt(s, p) {
   return s.lesson === 2 ? wheelHeight(p, s.wheel) : trigValue(s.kind, p);
 }
 
-function layout(s, compact) {
+function layout(s, compact, span) {
   const physical = s.lesson === 2,
     tan = !physical && s.kind === 'tan';
   const w = compact ? 440 : 900,
@@ -48,7 +58,7 @@ function layout(s, compact) {
     r = physical ? (maxR * s.wheel.radius) / 3 : maxR;
   const [start, end] = domain(s);
   const px = (t) => gx + ((t - start) * (right - gx)) / (end - start);
-  const py = (v) => gy - ((v - (physical ? 3 : 0)) * amp) / (physical ? 3 : tan ? 2 : 1);
+  const py = (v) => gy - ((v - (physical ? 3 : 0)) * amp) / (physical ? 3 : tan ? span : 1);
   return {
     w,
     h,
@@ -62,13 +72,14 @@ function layout(s, compact) {
     amp,
     physical,
     tan,
+    span,
     compact,
     start,
     end,
     px,
     py,
-    graphTop: gy - amp - 14,
-    graphBottom: gy + amp + 14,
+    graphTop: gy - amp - (tan ? 0 : 14),
+    graphBottom: gy + amp + (tan ? 0 : 14),
     separator: compact ? 237 : 307,
   };
 }
@@ -113,7 +124,7 @@ function paper(s, g) {
         ? '纵轴 · 高低'
         : s.kind === 'cos'
           ? '纵轴 · 左右读数'
-          : '纵轴 · 斜率',
+          : '纵轴 · 斜率（自动 ±' + g.span + '）',
     'tag',
     'start'
   );
@@ -160,12 +171,16 @@ function paper(s, g) {
       graphTop,
       x,
       graphBottom,
-      i % 4 === 0 ? '#304752' : '#20333e',
+      i % 4 === 0 ? 'var(--plot-grid)' : 'var(--plot-grid-minor)',
       1,
       i % 4 === 0 ? '' : 'stroke-dasharray="2 5"'
     );
   }
-  const ys = physical ? [0, 1, 2, 3, 4, 5, 6] : tan ? [-2, -1, 0, 1, 2] : [-1, -0.5, 0, 0.5, 1];
+  const ys = physical
+    ? [0, 1, 2, 3, 4, 5, 6]
+    : tan
+      ? [-g.span, -g.span / 2, 0, g.span / 2, g.span]
+      : [-1, -0.5, 0, 0.5, 1];
   for (const y of ys) {
     svg += line(
       gx,
@@ -175,7 +190,8 @@ function paper(s, g) {
       y === (physical ? 3 : 0) ? ink.axis : ink.grid,
       y === (physical ? 3 : 0) ? 1.4 : 1
     );
-    if (physical ? y % 3 === 0 : Number.isInteger(y)) svg += label(gx - 8, py(y) + 4, nice(y), 'tick', 'end');
+    if (physical ? y % 3 === 0 : tan || Number.isInteger(y))
+      svg += label(gx - 8, py(y) + 4, nice(y), 'tick', 'end');
   }
   svg += line(gx, graphTop, gx, graphBottom, ink.axis);
   for (let i = 0; i <= 4; i++) {
@@ -190,7 +206,7 @@ function paper(s, g) {
   }
   if (tan)
     for (const offset of [90, 270])
-      svg += line(px(start + offset), graphTop, px(start + offset), graphBottom, '#a4805d', 1, dash);
+      svg += line(px(start + offset), graphTop, px(start + offset), graphBottom, 'var(--plot-warm)', 1, dash);
   const dl = compact ? 0 : 5,
     dr = compact ? w : g.separator;
   svg += `<rect class="hot-area" data-grip="dial" x="${dl}" y="34" width="${dr - dl}" height="${compact ? 193 : h - 46}" fill="transparent"/>
@@ -200,8 +216,30 @@ function paper(s, g) {
 
 function pathData(s, g, end) {
   const count = Math.max(2, Math.ceil((270 * Math.abs(end - g.start)) / (g.end - g.start)));
-  return curveSegments(g.start, end, count, (t) => valueAt(s, t), g.tan).map((part) =>
+  const segments = g.tan
+    ? tangentBranches(g.start, end, g.span)
+    : curveSegments(g.start, end, count, (t) => valueAt(s, t));
+  return segments.map((part) =>
     part.map(([x, y], i) => (i ? 'L' : 'M') + num(g.px(x)) + ' ' + num(g.py(y))).join(' ')
+  );
+}
+
+// A chevron identifies the direction of a finite value beyond a ruler; it is not a sample point.
+function outsideRuler(x, edge, value, towardLeft) {
+  const inward = value > 0 ? 1 : -1;
+  const reading = exact(value);
+  const arrow =
+    line(x - 4, edge + inward * 7, x, edge, ink.gold, 2) +
+    line(x, edge, x + 4, edge + inward * 7, ink.gold, 2);
+  return (
+    arrow +
+    label(
+      x + (towardLeft ? -8 : 8),
+      edge + (value > 0 ? 14 : -5),
+      (value > 0 ? '↑ ' : '↓ ') + reading,
+      'hint-label',
+      towardLeft ? 'end' : 'start'
+    )
   );
 }
 
@@ -210,7 +248,7 @@ function wave(s, g) {
   const { start, end, px, py, physical, graphTop, graphBottom } = g;
   if (s.trace === 'line') {
     if (physical)
-      svg += `<path d="${pathData(s, g, end).join(' ')}" fill="none" stroke="#375a64" stroke-width="2"/>`;
+      svg += `<path d="${pathData(s, g, end).join(' ')}" fill="none" stroke="var(--plot-guide)" stroke-width="2"/>`;
     const paths = pathData(s, g, s.position);
     if (!g.tan && paths.length === 1)
       svg += `<path d="${paths[0]} L${num(px(s.position))} ${g.gy} L${num(px(start))} ${g.gy} Z" fill="url(#fill-wave)"/>`;
@@ -225,7 +263,7 @@ function wave(s, g) {
     if (p < start || p > end) continue;
     const y = valueAt(s, p);
     if (y !== null && py(y) >= graphTop && py(y) <= graphBottom)
-      svg += circle(px(p), py(y), 4.7, '#0d2029', ink.mint, 2);
+      svg += circle(px(p), py(y), 4.7, ink.surface, ink.mint, 2);
   }
   return `<g clip-path="url(#plot-clip)">${svg}</g>`;
 }
@@ -243,26 +281,39 @@ function live(s, g, step) {
   if (physical) {
     for (let i = 0; i < 8; i++) {
       const spoke = unitPoint(angle + i * 45);
-      svg += line(cx, cy, cx + r * spoke.x, cy - r * spoke.y, '#395c69', 1.4);
+      svg += line(cx, cy, cx + r * spoke.x, cy - r * spoke.y, 'var(--plot-axis)', 1.4);
     }
   } else {
     const sweep = wrap(Math.abs(angle)),
       arcR = r * 0.26;
     if (sweep > 0.05 && sweep < 359.95)
-      svg += `<path d="M${cx} ${cy} h${arcR} A${arcR} ${arcR} 0 ${sweep > 180 ? 1 : 0} ${angle < 0 ? 1 : 0} ${num(cx + arcR * u.x)} ${num(cy - arcR * u.y)} Z" fill="#6ae0ce25"/>`;
+      svg += `<path d="M${cx} ${cy} h${arcR} A${arcR} ${arcR} 0 ${sweep > 180 ? 1 : 0} ${angle < 0 ? 1 : 0} ${num(cx + arcR * u.x)} ${num(cy - arcR * u.y)} Z" fill="var(--plot-area)"/>`;
     if (step.activity === 'radian') {
       svg += `<path d="M${cx + r} ${cy} A${r} ${r} 0 0 0 ${num(cx + r * Math.cos(1))} ${num(cy - r * Math.sin(1))}" fill="none" stroke="${ink.gold}" stroke-width="3.5"/>`;
     }
     if (tan) {
       const dx = u.x * maxR * 30,
         dy = u.y * maxR * 30;
-      svg += line(cx - dx, cy + dy, cx + dx, cy - dy, '#7eabab', 1.5, 'clip-path="url(#dial-clip)"');
+      svg += line(
+        cx - dx,
+        cy + dy,
+        cx + dx,
+        cy - dy,
+        'var(--plot-guide)',
+        1.5,
+        'clip-path="url(#dial-clip)"'
+      );
       if (u.tan !== null && Math.abs(u.tan) * r <= maxR + 10) {
         svg +=
           line(cx + r, cy, cx + r, cy - r * u.tan, ink.gold, 3) + circle(cx + r, cy - r * u.tan, 4, ink.gold);
+      } else if (u.tan !== null) {
+        const edge = cy - Math.sign(u.tan) * (maxR + 10);
+        svg += line(cx + r, cy, cx + r, edge, ink.gold, 2) + outsideRuler(cx + r, edge, u.tan, true);
+      } else {
+        svg += label(cx + r - 6, cy - maxR + 6, '平行 · 无交点', 'hint-label', 'end');
       }
     } else {
-      svg += `<path d="M${cx} ${cy} H${num(x)} V${num(y)} Z" fill="#5cdacb17"/>`;
+      svg += `<path d="M${cx} ${cy} H${num(x)} V${num(y)} Z" fill="var(--plot-area)"/>`;
       svg += line(cx, cy, x, cy, s.kind === 'cos' ? ink.mint : ink.quiet, s.kind === 'cos' ? 3 : 1.4);
       svg += line(
         x,
@@ -277,12 +328,20 @@ function live(s, g, step) {
   }
   if (step.activity === 'hunt') {
     const lev = step.target;
-    svg += line(cx - r - 8, cy - r * lev, cx + r + 8, cy - r * lev, ink.gold, 1.4, dash);
+    if (s.kind === 'cos') {
+      svg += line(cx + r * lev, cy - r - 8, cx + r * lev, cy + r + 8, ink.gold, 1.4, dash);
+    } else if (s.kind === 'tan') {
+      const dx = (r + 8) / Math.hypot(1, lev),
+        dy = dx * lev;
+      svg += line(cx - dx, cy + dy, cx + dx, cy - dy, ink.gold, 1.8, dash);
+    } else {
+      svg += line(cx - r - 8, cy - r * lev, cx + r + 8, cy - r * lev, ink.gold, 1.4, dash);
+    }
     svg += line(gx, py(lev), right, py(lev), ink.gold, 1.4, dash);
     svg += label(right - 5, py(lev) - 6, '目标 ' + exact(lev), 'hint-label', 'end');
     for (const a of s.picks) {
       const p = unitPoint(a);
-      svg += circle(cx + r * p.x, cy - r * p.y, 5, '#142732', ink.mint, 2);
+      svg += circle(cx + r * p.x, cy - r * p.y, 5, ink.surface, ink.mint, 2);
     }
   }
   if (s.ref) {
@@ -293,16 +352,16 @@ function live(s, g, step) {
     else svg += line(cx - r - 6, cy, cx + r + 6, cy, ink.gold, 1, dash);
     svg +=
       line(cx, cy, cx + r * p.x, cy - r * p.y, ink.quiet, 1.2, dash) +
-      circle(cx + r * p.x, cy - r * p.y, 6, '#122631', ink.gold, 2);
+      circle(cx + r * p.x, cy - r * p.y, 6, ink.surface, ink.gold, 2);
   }
   if (graphY !== null && graphY >= graphTop && graphY <= graphBottom) {
     if (!compact && (physical || s.kind === 'sin')) {
-      svg += line(x, y, graphX, graphY, '#658d8d', 1, dash);
+      svg += line(x, y, graphX, graphY, 'var(--plot-guide)', 1, dash);
     } else {
-      svg += line(gx, graphY, graphX, graphY, '#668484', 1, dash);
+      svg += line(gx, graphY, graphX, graphY, 'var(--plot-guide)', 1, dash);
     }
     svg += line(graphX, g.gy, graphX, graphY, ink.mint, 1.5, dash);
-    svg += circle(graphX, graphY, 9, '#77dfcc1c') + circle(graphX, graphY, 4.8, ink.mint, '#d1fff2', 1.3);
+    svg += circle(graphX, graphY, 9, 'var(--plot-halo)') + circle(graphX, graphY, 4.8, ink.mint, '#fff', 1.3);
     const tag =
       '(' +
       (physical ? nice(s.position, 2) + ' s' : formatAngle(s.position, s)) +
@@ -313,20 +372,17 @@ function live(s, g, step) {
       tagX = graphX + (nearRight ? -8 : 8),
       tagY = graphY < graphTop + 23 ? graphY + 18 : graphY - 10;
     svg += label(tagX, tagY, tag, 'pen-value', nearRight ? 'end' : 'start');
+  } else if (tan && val === null) {
+    svg += line(graphX, graphTop, graphX, graphBottom, 'var(--plot-warm)', 1, dash);
+    svg += label(Math.min(Math.max(graphX, gx + 44), right - 45), graphTop + 14, '无定义', 'hint-label');
   } else if (tan) {
-    svg += line(graphX, graphTop, graphX, graphBottom, '#967951', 1, dash);
-    svg += label(
-      Math.min(Math.max(graphX, gx + 44), right - 45),
-      graphTop + 14,
-      val === null ? '无定义' : '读数超出图框',
-      'hint-label'
-    );
+    svg += outsideRuler(graphX, val > 0 ? graphTop : graphBottom, val, graphX > right - 110);
   }
-  svg += line(cx, cy, x, y, ink.mint, 2.8) + circle(cx, cy, 4.5, '#b4d5d5', '#16313c', 1.4);
+  svg += line(cx, cy, x, y, ink.mint, 2.8) + circle(cx, cy, 4.5, 'var(--plot-axis)', '#fff', 1.4);
   svg +=
-    circle(x, y, 13, '#ffcc7916') +
-    circle(x, y, 9, '#ffcc792e') +
-    circle(x, y, 5.6, ink.gold, '#fff0c9', 1.5);
+    circle(x, y, 13, 'var(--plot-warm-halo)') +
+    circle(x, y, 9, 'var(--plot-warm-halo)') +
+    circle(x, y, 5.6, ink.gold, '#fff', 1.5);
   svg += label(cx - 9, cy + 16, 'O', 'tick', 'end');
   if (!physical) svg += label(cx, compact ? 225 : 309, 'θ = ' + formatAngle(angle, s), 'hint-label');
   else svg += label(cx, compact ? 226 : 309, '轮心 3 m', 'tag');
@@ -335,15 +391,22 @@ function live(s, g, step) {
 
 export function createDrawing(element) {
   let geometry,
-    lastKey = '';
+    lastKey = '',
+    span = 2;
   const base = element.querySelector('#paper'),
     plot = element.querySelector('#path-layer'),
     overlay = element.querySelector('#live-layer');
   function draw(s, step) {
     const compact = element.getBoundingClientRect().width < 580;
-    const key = [compact, s.lesson, s.kind, s.unit, s.window, s.wheel.radius].join(':');
+    if (s.lesson !== 2 && s.kind === 'tan') {
+      const value = valueAt(s, s.position);
+      const magnitude =
+        step.activity === 'hunt' ? Math.max(Math.abs(value ?? 0), Math.abs(step.target)) : value;
+      span = tangentScale(magnitude, span);
+    } else span = 2;
+    const key = [compact, s.lesson, s.kind, s.unit, s.window, s.wheel.radius, span].join(':');
     if (key !== lastKey) {
-      geometry = layout(s, compact);
+      geometry = layout(s, compact, span);
       element.setAttribute('viewBox', `0 0 ${geometry.w} ${geometry.h}`);
       base.innerHTML = paper(s, geometry);
       lastKey = key;
