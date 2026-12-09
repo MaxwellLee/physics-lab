@@ -22,8 +22,8 @@ const extensions = [
   [
     '同角和与积',
     '知道 sin x + cos x，怎样得到 sin x cos x？',
-    '把和平方，然后用勾股定理消去两个平方项。',
-    '(sin x+cos x)²=1+2sin x cos x；(sin x−cos x)²=1−2sin x cos x。若要从平方还原到原式，还要由角的范围确定正负。',
+    '把和平方。两个平方项加起来是 1，剩下的两份都是 sin x cos x。',
+    '把已知的和记作 S。展开得 S²=1+2sin x cos x，所以 sin x cos x=(S²−1)/2。比如 S=6/5，积就是 (36/25−1)/2=11/50。',
   ],
   [
     '周期与平移',

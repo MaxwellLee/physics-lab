@@ -1,13 +1,14 @@
 import {
   RAD,
+  TANGENT_LIMIT,
   TIME_END,
   angleDegrees,
   curveSegments,
   exact,
   nice,
   radians,
+  tangentAxisOffset,
   tangentBranches,
-  tangentScale,
   trigValue,
   unitPoint,
   wheelAngle,
@@ -43,7 +44,7 @@ export function valueAt(s, p) {
   return s.lesson === 2 ? wheelHeight(p, s.wheel) : trigValue(s.kind, p);
 }
 
-function layout(s, compact, span) {
+function layout(s, compact) {
   const physical = s.lesson === 2,
     tan = !physical && s.kind === 'tan';
   const w = compact ? 440 : 900,
@@ -51,14 +52,17 @@ function layout(s, compact, span) {
   const cx = compact ? 205 : 157,
     cy = compact ? 126 : 163,
     maxR = compact ? 77 : 100;
-  const gx = compact ? 48 : 349,
+  const gx = compact ? (tan ? 57 : 48) : tan ? 363 : 349,
     right = compact ? 414 : 863,
     gy = compact ? 362 : cy;
-  const amp = compact ? 59 : maxR,
+  const amp = compact ? (tan ? 72 : 59) : maxR,
     r = physical ? (maxR * s.wheel.radius) / 3 : maxR;
   const [start, end] = domain(s);
   const px = (t) => gx + ((t - start) * (right - gx)) / (end - start);
-  const py = (v) => gy - ((v - (physical ? 3 : 0)) * amp) / (physical ? 3 : tan ? span : 1);
+  const tanAxis = s.tanAxis === 'linear' ? 'linear' : 'compressed';
+  const py = tan
+    ? (v) => gy - amp * tangentAxisOffset(v, tanAxis)
+    : (v) => gy - ((v - (physical ? 3 : 0)) * amp) / (physical ? 3 : 1);
   return {
     w,
     h,
@@ -72,7 +76,7 @@ function layout(s, compact, span) {
     amp,
     physical,
     tan,
-    span,
+    tanAxis,
     compact,
     start,
     end,
@@ -124,7 +128,9 @@ function paper(s, g) {
         ? '纵轴 · 高低'
         : s.kind === 'cos'
           ? '纵轴 · 左右读数'
-          : '纵轴 · 斜率（自动 ±' + g.span + '）',
+          : g.tanAxis === 'linear'
+            ? '斜率 · 固定 ±10000，每格 5000'
+            : '斜率 · 固定 ±10000，大数段压缩',
     'tag',
     'start'
   );
@@ -179,7 +185,9 @@ function paper(s, g) {
   const ys = physical
     ? [0, 1, 2, 3, 4, 5, 6]
     : tan
-      ? [-g.span, -g.span / 2, 0, g.span / 2, g.span]
+      ? g.tanAxis === 'linear'
+        ? [-10000, -5000, 0, 5000, 10000]
+        : [-10000, -1000, -100, -10, -1, 0, 1, 10, 100, 1000, 10000]
       : [-1, -0.5, 0, 0.5, 1];
   for (const y of ys) {
     svg += line(
@@ -204,9 +212,23 @@ function paper(s, g) {
       i === 4 ? 'end' : i === 0 ? 'start' : 'middle'
     );
   }
-  if (tan)
+  if (tan) {
+    // The tangent is independent of the pen position. Reuse one path and reveal it with a moving window.
+    const branches = tangentBranches(start, end);
+    svg +=
+      '<defs><path id="tan-branches" d="' +
+      svgPaths(branches, g).join(' ') +
+      '"/>' +
+      '<clipPath id="tan-trace-clip"><rect id="tan-progress" x="' +
+      gx +
+      '" y="' +
+      graphTop +
+      '" width="0" height="' +
+      (graphBottom - graphTop) +
+      '"/></clipPath></defs>';
     for (const offset of [90, 270])
       svg += line(px(start + offset), graphTop, px(start + offset), graphBottom, 'var(--plot-warm)', 1, dash);
+  }
   const dl = compact ? 0 : 5,
     dr = compact ? w : g.separator;
   svg += `<rect class="hot-area" data-grip="dial" x="${dl}" y="34" width="${dr - dl}" height="${compact ? 193 : h - 46}" fill="transparent"/>
@@ -216,9 +238,11 @@ function paper(s, g) {
 
 function pathData(s, g, end) {
   const count = Math.max(2, Math.ceil((270 * Math.abs(end - g.start)) / (g.end - g.start)));
-  const segments = g.tan
-    ? tangentBranches(g.start, end, g.span)
-    : curveSegments(g.start, end, count, (t) => valueAt(s, t));
+  const segments = curveSegments(g.start, end, count, (t) => valueAt(s, t));
+  return svgPaths(segments, g);
+}
+
+function svgPaths(segments, g) {
   return segments.map((part) =>
     part.map(([x, y], i) => (i ? 'L' : 'M') + num(g.px(x)) + ' ' + num(g.py(y))).join(' ')
   );
@@ -246,7 +270,13 @@ function outsideRuler(x, edge, value, towardLeft) {
 function wave(s, g) {
   let svg = '';
   const { start, end, px, py, physical, graphTop, graphBottom } = g;
-  if (s.trace === 'line') {
+  if (s.trace === 'line' && g.tan) {
+    svg +=
+      '<use href="#tan-branches" fill="none" stroke="var(--plot-guide)" opacity=".45" stroke-width="1.4"/>' +
+      '<use href="#tan-branches" fill="none" stroke="' +
+      ink.mint +
+      '" stroke-width="3" stroke-linejoin="round" clip-path="url(#tan-trace-clip)"/>';
+  } else if (s.trace === 'line') {
     if (physical)
       svg += `<path d="${pathData(s, g, end).join(' ')}" fill="none" stroke="var(--plot-guide)" stroke-width="2"/>`;
     const paths = pathData(s, g, s.position);
@@ -354,7 +384,12 @@ function live(s, g, step) {
       line(cx, cy, cx + r * p.x, cy - r * p.y, ink.quiet, 1.2, dash) +
       circle(cx + r * p.x, cy - r * p.y, 6, ink.surface, ink.gold, 2);
   }
-  if (graphY !== null && graphY >= graphTop && graphY <= graphBottom) {
+  if (
+    graphY !== null &&
+    (!tan || Math.abs(val) <= TANGENT_LIMIT) &&
+    graphY >= graphTop &&
+    graphY <= graphBottom
+  ) {
     if (!compact && (physical || s.kind === 'sin')) {
       svg += line(x, y, graphX, graphY, 'var(--plot-guide)', 1, dash);
     } else {
@@ -392,26 +427,33 @@ function live(s, g, step) {
 export function createDrawing(element) {
   let geometry,
     lastKey = '',
-    span = 2;
+    lastTanTrace = '',
+    progress;
   const base = element.querySelector('#paper'),
     plot = element.querySelector('#path-layer'),
     overlay = element.querySelector('#live-layer');
   function draw(s, step) {
     const compact = element.getBoundingClientRect().width < 580;
-    if (s.lesson !== 2 && s.kind === 'tan') {
-      const value = valueAt(s, s.position);
-      const magnitude =
-        step.activity === 'hunt' ? Math.max(Math.abs(value ?? 0), Math.abs(step.target)) : value;
-      span = tangentScale(magnitude, span);
-    } else span = 2;
-    const key = [compact, s.lesson, s.kind, s.unit, s.window, s.wheel.radius, span].join(':');
+    const key = [compact, s.lesson, s.kind, s.unit, s.window, s.wheel?.radius, s.tanAxis].join(':');
     if (key !== lastKey) {
-      geometry = layout(s, compact, span);
+      geometry = layout(s, compact);
       element.setAttribute('viewBox', `0 0 ${geometry.w} ${geometry.h}`);
       base.innerHTML = paper(s, geometry);
+      progress = geometry.tan ? element.querySelector('#tan-progress') : null;
+      lastTanTrace = '';
       lastKey = key;
     }
-    plot.innerHTML = wave(s, geometry);
+    if (geometry.tan) {
+      const sample = s.trace === 'dots' ? Math.floor((s.position - geometry.start + 1e-8) / 30) : '';
+      const traceKey = [s.trace, sample, s.records.join(','), s.picks.join(',')].join(':');
+      if (s.trace === 'line') progress.setAttribute('width', num(geometry.px(s.position) - geometry.gx));
+      if (traceKey !== lastTanTrace) {
+        plot.innerHTML = wave(s, geometry);
+        lastTanTrace = traceKey;
+      }
+    } else {
+      plot.innerHTML = wave(s, geometry);
+    }
     overlay.innerHTML = live(s, geometry, step);
   }
   function point(event) {

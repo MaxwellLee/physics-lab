@@ -7,19 +7,21 @@ import {
   mirror,
   nice,
   radians,
-  timeAtAngle,
   unitPoint,
-  wheelHeight,
   wrap,
 } from './model.js';
 import { lessons } from './lessons.js';
 import { cardsByKind, relatedExercises, studySteps } from './study.js';
 import { practice } from './practice.js';
-import { createDrawing, currentAngle, domain, valueAt } from './view.js';
+import { formOrder, renderFormulaDeck, renderPracticeDeck, showCardSide } from './flashcards.js';
+import { createDrawing, domain as circleDomain, valueAt as circleValue } from './view.js';
+import { formatPi } from './textbook.js';
+import { bookControls, bookEquation, bookReadings, sampleAt } from './book-ui.js';
+import { createTextbookDrawing, textbookDomain, textbookValue } from './textbook-view.js';
 
 const $ = (id) => document.getElementById(id);
 const drawing = createDrawing($('drawing'));
-const defaults = () => ({ radius: 2, period: 8, phase: 0 });
+const bookDrawing = createTextbookDrawing($('textbook-drawing'));
 const courses = lessons.map((course, lesson) => ({
   lesson,
   step: 0,
@@ -34,7 +36,7 @@ const courses = lessons.map((course, lesson) => ({
   records: [],
   picks: [],
   ref: null,
-  wheel: defaults(),
+  parameters: { ...course.steps[0].model },
   feedback: '',
   correct: false,
   hint: false,
@@ -44,7 +46,9 @@ const courses = lessons.map((course, lesson) => ({
   variant: 0,
   method: -1,
   result: -1,
-  solution: false,
+  flipped: false,
+  quiz: false,
+  tanAxis: 'compressed',
   probe: -1,
 }));
 let s = courses[0],
@@ -55,9 +59,13 @@ const steps = () => (s.lesson === 1 ? studySteps[s.kind] : lessons[s.lesson].ste
 const task = () => steps()[s.step];
 const cards = () => cardsByKind[s.kind];
 const exercise = () => practice[s.kind][s.family].forms[s.variant];
-const physical = () => s.lesson === 2;
+const textbook = () => s.lesson === 2;
+const spring = () => textbook() && task().scene === 'spring';
+const domain = (state) => (textbook() ? textbookDomain(state, task()) : circleDomain(state));
+const valueAt = (state, x) => (textbook() ? textbookValue(state, task(), x) : circleValue(state, x));
+const increment = () => (spring() ? 0.05 : textbook() ? Math.PI / 18 : 15);
 const angleText = (a) => (s.unit === 'rad' ? radians(a) + ' rad' : angleDegrees(a));
-const posText = (p) => (physical() ? nice(p, 2) + ' s' : angleText(p));
+const posText = (p) => (spring() ? nice(p, 3) + ' s' : textbook() ? formatPi(p) : angleText(p));
 const setText = (id, t) => {
   if ($(id).textContent !== t) $(id).textContent = t;
 };
@@ -66,20 +74,24 @@ const btn = (name, text, extra = '') =>
 const press = (el, on) => el.setAttribute('aria-pressed', String(on));
 
 function renderStage() {
-  const p = unitPoint(currentAngle(s)),
-    [min, max] = domain(s);
+  const [min, max] = domain(s);
   const range = $('position');
   range.min = min;
   range.max = max;
-  range.step = physical() ? '.01' : '.1';
+  range.step = spring() ? '.001' : textbook() ? 'any' : '.1';
   range.value = s.position;
   range.setAttribute('aria-valuetext', posText(s.position));
   setText('position-text', posText(s.position));
   setText('read-a', posText(s.position));
-  if (physical()) {
-    setText('read-b', nice(currentAngle(s), 1) + '°');
-    setText('read-c', nice(wheelHeight(s.position, s.wheel), 2) + ' m');
+  if (textbook()) {
+    const readings = bookReadings(task(), s.parameters, s.position, valueAt(s, s.position));
+    ['read-a', 'read-b', 'read-c'].forEach((id, i) => setText(id, readings[i]));
+    const select = $('sample-time');
+    if (select) select.value = sampleAt(s.position)?.t.toString() ?? '';
+    for (const chip of $('book-controls').querySelectorAll('[data-x]'))
+      press(chip, Math.abs(Number(chip.dataset.x) - s.position) < 1e-8);
   } else {
+    const p = unitPoint(s.position);
     const finding = task().activity === 'triangle' && s.answer < 0;
     setText('read-b', finding && s.kind !== 'tan' ? '？' : exact(p.x));
     setText('read-c', finding && s.kind === 'tan' ? '？' : exact(s.kind === 'tan' ? p.tan : p.y));
@@ -89,22 +101,31 @@ function renderStage() {
   press($('reverse'), s.direction === -1);
   setText('speed', nice(s.speed) + '×');
   if ($('probe-reading')) updateProbe();
-  drawing.draw(s, task());
+  (textbook() ? bookDrawing : drawing).draw(s, task());
 }
 
 function renderControls() {
-  const time = physical(),
-    dt = time ? '0.5 s' : '15°';
-  setText('stage-title', time ? '转轮与离地高度' : '单位圆与函数图像');
-  $('functions').hidden = time;
-  $('wheel-equation').hidden = !time;
-  $('angle-options').hidden = time;
-  $('wheel-panel').hidden = !time;
-  setText('position-label', time ? '移动时间' : '转动指针');
-  $('position').setAttribute('aria-label', time ? '移动时间' : '转动指针');
-  setText('read-key-a', time ? '实验时间 t' : '转过的角 θ');
-  setText('read-key-b', time ? '轮子转角 θ' : '左右 · cos θ');
-  setText('read-key-c', time ? '离地高度 h' : s.kind === 'tan' ? '斜率 · tan θ' : '高低 · sin θ');
+  const book = textbook(),
+    sample = spring(),
+    dt = sample ? '0.05 s' : book ? 'π/18' : '15°';
+  setText('stage-title', sample ? '弹簧振子的位移' : book ? '正弦图像的变换' : '单位圆与函数图像');
+  $('drawing').toggleAttribute('hidden', book);
+  $('textbook-drawing').toggleAttribute('hidden', !book);
+  $('functions').hidden = book;
+  $('tan-axis-control').hidden = book || s.kind !== 'tan';
+  $('tan-axis').value = s.tanAxis;
+  $('book-equation').hidden = !book;
+  $('angle-options').hidden = book;
+  $('book-controls').hidden = !book;
+  const positionLabel = sample ? '观察时刻' : book ? '移动横坐标 x' : '转动指针';
+  setText('position-label', positionLabel);
+  $('position').setAttribute('aria-label', positionLabel);
+  setText('read-key-a', sample ? '时刻 t' : book ? '横坐标 x' : '转过的角 θ');
+  setText('read-key-b', sample ? '课本实测' : book ? '内角 ωx+φ' : '左右 · cos θ');
+  setText(
+    'read-key-c',
+    sample ? '模型位移 y' : book ? '函数值 y' : s.kind === 'tan' ? '斜率 · tan θ' : '高低 · sin θ'
+  );
   $('functions')
     .querySelectorAll('button')
     .forEach((b) => {
@@ -114,7 +135,7 @@ function renderControls() {
     .querySelectorAll('button')
     .forEach((b) => press(b, Number(b.dataset.lesson) === s.lesson));
   $('trace').value = s.trace;
-  $('trace').options[1].textContent = time ? '一圈十二次取样' : '十二等分描点';
+  $('trace').options[1].textContent = sample ? '教材采样点' : book ? '五点作图' : '十二等分描点';
   $('window').value = s.window;
   $('window').disabled = s.lesson === 1;
   setText('unit', s.unit === 'rad' ? '弧度 rad' : '角度 °');
@@ -122,14 +143,11 @@ function renderControls() {
   setText('next-step', '+' + dt);
   $('back-step').setAttribute('aria-label', '退 ' + dt);
   $('next-step').setAttribute('aria-label', '进 ' + dt);
-  if (time) {
-    const { radius, period, phase } = s.wheel;
-    for (const k of ['radius', 'period', 'phase']) $(k).value = s.wheel[k];
-    setText('radius-out', nice(radius) + ' m');
-    setText('period-out', period + ' s');
-    setText('phase-out', phase + '°');
-    const ratio = period % 2 === 0 ? 'πt/' + period / 2 : '2πt/' + period;
-    setText('wheel-equation', `h = 3 + ${radius} sin(${ratio}${phase ? ' + ' + radians(phase) : ''})`);
+  if (book) {
+    setText('book-equation', bookEquation(task(), s.parameters));
+    $('book-controls').innerHTML = bookControls(task(), s.parameters);
+    for (const chip of $('book-controls').querySelectorAll('[data-param-value]'))
+      press(chip, Number(chip.dataset.paramValue) === s.parameters[task().parameter]);
   }
 }
 
@@ -143,7 +161,7 @@ function renderRecords() {
           const value = valueAt(s, p);
           return btn(
             'revisit',
-            '(' + posText(p) + ', ' + (physical() ? nice(value) + ' m' : exact(value)) + ')',
+            '(' + posText(p) + ', ' + (spring() ? nice(value) + ' mm' : exact(value)) + ')',
             `data-index="${i}"`
           );
         })
@@ -214,44 +232,6 @@ function extras(step) {
   }
 }
 
-function options(items, current, getLabel) {
-  return items
-    .map((item, i) => `<option value="${i}" ${i === current ? 'selected' : ''}>${getLabel(item)}</option>`)
-    .join('');
-}
-
-function renderPractice() {
-  const families = practice[s.kind],
-    forms = families[s.family].forms,
-    form = exercise();
-  const method = form.methods[s.method],
-    answer = form.answers[s.result];
-  const choices = (action, items, selected) =>
-    '<div class="practice-choices">' +
-    items
-      .map(([name], i) => btn(action, name, `data-index="${i}" aria-pressed="${i === selected}"`))
-      .join('') +
-    '</div>';
-  const cue = form.probes
-    ? '<h4>把内角放回单位圆</h4><div class="chips">' +
-      form.probes
-        .map((point, i) => btn('probe', point.label, `data-index="${i}" aria-pressed="false"`))
-        .join('') +
-      '</div><p id="probe-reading" class="method-feedback" role="status" hidden></p>'
-    : btn('locate-example', '在圆上看 ' + angleDegrees(form.angle));
-  return `<h3 id="task-title">按题型练公式</h3>
-    <label class="practice-picker">自编题型<select id="practice-family">${options(families, s.family, (f) => f.title)}</select></label>
-    <div class="question">${s.variant ? '变式' : '例题'} · ${form.prompt}</div>
-    <h4>第一步，选解法</h4>${choices('method', form.methods, s.method)}
-    <p class="method-feedback" role="status">${method ? method[1] : ''}</p>
-    ${method?.[2] ? '<h4>接下来，算结果</h4>' + choices('result', form.answers, s.result) : ''}
-    <p class="feedback ${answer?.[2] ? 'correct' : ''}" role="status">${answer ? answer[1] : ''}</p>
-    <div class="action-row">${btn('solution', s.solution ? '收起解法' : '看分步解法', `aria-expanded="${s.solution}"`)}
-    ${btn('variant', s.variant === forms.length - 1 ? '回到例题' : '做同类变式')}</div>
-    ${s.solution ? '<ol class="practice-solution">' + form.steps.map((t) => '<li>' + t + '</li>').join('') + '</ol>' : ''}
-    ${cue}`;
-}
-
 function updateProbe() {
   const point = exercise().probes?.[s.probe];
   if (point && Math.abs(s.position - point.angle) > 0.00001) s.probe = -1;
@@ -311,21 +291,13 @@ function renderLesson() {
       : '';
   $('lesson-body').innerHTML =
     step.activity === 'practice'
-      ? renderPractice()
-      : `<h3 id="task-title">${step.title}</h3><p>${step.body}</p>${extras(step)}
-    ${card ? '<label class="practice-picker">按公式查找<select id="formula-picker">' + options(cards(), s.card, (c) => c[0]) + '</select></label>' : ''}
-    <div class="question">${card ? card[1] : step.question}</div>${answers}${hunt}
-    ${
-      card
-        ? '<div class="action-row">' +
-          btn('reveal-card', '翻开核对', 'class="accent-button"') +
-          btn('next-card', '换一张 →') +
-          (relatedExercises[card[0]] ? btn('related-exercise', '用这条公式做题') : '') +
-          '</div>'
-        : ''
-    }
-    <button class="hint-button" data-action="hint" aria-expanded="${s.hint}">${s.hint ? '收起提示 ↑' : '给我一点提示 ↓'}</button>
-    <p id="task-hint" ${s.hint ? '' : 'hidden'}>${card ? card[2] : step.hint}</p><p class="feedback ${s.correct ? 'correct' : ''}" id="feedback" role="status"></p>`;
+      ? renderPracticeDeck(s, practice[s.kind])
+      : card
+        ? renderFormulaDeck(s, cards())
+        : `<h3 id="task-title">${step.title}</h3><p>${step.body}</p>${extras(step)}
+      <div class="question">${step.question}</div>${answers}${hunt}
+      <button class="hint-button" data-action="hint" aria-expanded="${s.hint}">${s.hint ? '收起提示 ↑' : '给我一点提示 ↓'}</button>
+      <p id="task-hint" ${s.hint ? '' : 'hidden'}>${step.hint}</p><p class="feedback ${s.correct ? 'correct' : ''}" id="feedback" role="status"></p>`;
   if ($('feedback')) $('feedback').textContent = s.feedback;
   $('mobile-practice').hidden = step.activity !== 'practice';
   setText('mobile-reading', '');
@@ -366,7 +338,8 @@ function go(position) {
 function resetExercise() {
   s.method = -1;
   s.result = -1;
-  s.solution = false;
+  s.flipped = false;
+  s.quiz = false;
   s.probe = -1;
 }
 function changeStep(index, keepPosition = false) {
@@ -376,7 +349,8 @@ function changeStep(index, keepPosition = false) {
   if (!keepPosition) s.position = step.start;
   if (s.lesson !== 1) s.kind = step.kind || 'sin';
   if (!keepPosition) s.unit = step.unit || 'deg';
-  s.trace = step.trace || (step.activity === 'hunt' ? 'manual' : 'line');
+  s.trace =
+    step.trace || (step.activity === 'hunt' ? 'manual' : step.parameter === 'points' ? 'dots' : 'line');
   s.window = 0;
   s.direction = 1;
   s.records = [];
@@ -387,7 +361,10 @@ function changeStep(index, keepPosition = false) {
   s.correct = false;
   s.hint = false;
   resetExercise();
-  if (physical()) s.wheel = defaults();
+  if (textbook()) {
+    s.parameters = { ...step.model };
+    s.speed = spring() ? 0.25 : 1;
+  }
   refresh();
 }
 function switchCourse(index) {
@@ -411,7 +388,11 @@ function animate(time) {
   const dt = previousTime === null ? 0 : Math.min(0.16, (time - previousTime) / 1000);
   previousTime = time;
   const [low, high] = domain(s);
-  s.position = clamp(s.position + s.direction * dt * s.speed * (physical() ? 1 : 45), low, high);
+  s.position = clamp(
+    s.position + s.direction * dt * s.speed * (spring() ? 1 : textbook() ? Math.PI / 2 : 45),
+    low,
+    high
+  );
   if ((s.direction > 0 && s.position >= high) || (s.direction < 0 && s.position <= low)) pause();
   renderStage();
   if (s.playing) frame = requestAnimationFrame(animate);
@@ -436,13 +417,13 @@ $('reverse').onclick = () => {
   renderStage();
 };
 $('speed').onclick = () => {
-  const rates = [0.5, 1, 2];
+  const rates = spring() ? [0.25, 0.5, 1, 2] : [0.5, 1, 2];
   s.speed = rates[(rates.indexOf(s.speed) + 1) % rates.length];
   renderStage();
 };
 $('reset').onclick = () => {
   pause();
-  s.position = s.lesson === 1 ? task().start : domain(s)[0];
+  s.position = s.lesson === 0 ? domain(s)[0] : task().start;
   s.records = [];
   s.picks = [];
   s.ref = null;
@@ -453,14 +434,21 @@ $('reset').onclick = () => {
   s.direction = 1;
   s.speed = 1;
   resetExercise();
-  if (physical()) s.wheel = defaults();
+  if (textbook()) {
+    s.parameters = { ...task().model };
+    s.speed = spring() ? 0.25 : 1;
+  }
   refresh();
 };
-$('back-step').onclick = () => go(s.position - (physical() ? 0.5 : 15));
-$('next-step').onclick = () => go(s.position + (physical() ? 0.5 : 15));
+$('back-step').onclick = () => go(s.position - increment());
+$('next-step').onclick = () => go(s.position + increment());
 $('position').oninput = (e) => go(Number(e.target.value));
 $('trace').onchange = (e) => {
   s.trace = e.target.value;
+  renderStage();
+};
+$('tan-axis').onchange = (event) => {
+  s.tanAxis = event.target.value;
   renderStage();
 };
 $('unit').onclick = () => {
@@ -520,6 +508,7 @@ $('lesson-body').onchange = (e) => {
   }
   if (e.target.id === 'formula-picker') {
     s.card = Number(e.target.value);
+    resetExercise();
     s.hint = false;
     s.feedback = '';
     s.correct = false;
@@ -530,7 +519,10 @@ $('lesson-body').onchange = (e) => {
 $('previous').onclick = () => stepBy(-1);
 $('next').onclick = () => stepBy(1);
 $('plot-return').onclick = () => {
-  const target = $('lesson-body').querySelector('[data-action="probe"][aria-pressed="true"], [data-action="locate-example"]') || $('practice-family');
+  const target =
+    $('lesson-body').querySelector(
+      '[data-action="probe"][aria-pressed="true"], [data-action="locate-example"]'
+    ) || $('practice-family');
   target.focus({ preventScroll: true });
   target.scrollIntoView({ block: 'center' });
 };
@@ -543,8 +535,8 @@ function locatePracticeAngle(angle) {
 }
 $('record').onclick = () => {
   pause();
-  const value = valueOrTime(s.position);
-  if (!s.records.some((p) => Math.abs(p - value) < 0.001)) {
+  const value = textbook() ? s.position : valueOrTime(s.position);
+  if (!s.records.some((p) => Math.abs(p - value) < (textbook() ? 1e-8 : 0.001))) {
     s.records.push(value);
     s.records.sort((a, b) => a - b);
   }
@@ -559,7 +551,7 @@ $('record-list').onclick = (e) => {
   if (!b) return;
   if (b.dataset.action === 'revisit') {
     const p = s.records[+b.dataset.index];
-    if (!physical() && (p < domain(s)[0] || p > domain(s)[1])) {
+    if (!textbook() && (p < domain(s)[0] || p > domain(s)[1])) {
       s.window = p < 0 ? -360 : p > 360 ? 360 : 0;
       renderControls();
     }
@@ -582,7 +574,6 @@ $('lesson-body').onclick = (e) => {
       s[action] = Number(b.dataset.index);
       if (action === 'method') {
         s.result = -1;
-        s.solution = false;
       }
       renderLesson();
       $('lesson-body')
@@ -590,16 +581,14 @@ $('lesson-body').onclick = (e) => {
         .focus({ preventScroll: true });
       break;
     }
-    case 'solution':
-      s.solution = !s.solution;
-      renderLesson();
-      $('lesson-body').querySelector('[data-action="solution"]').focus({ preventScroll: true });
+    case 'flip':
+      s.flipped = !s.flipped;
+      showCardSide($('lesson-body'), s.flipped);
       break;
-    case 'variant':
-      s.variant = (s.variant + 1) % practice[s.kind][s.family].forms.length;
-      resetExercise();
+    case 'quiz':
+      s.quiz = !s.quiz;
       renderLesson();
-      $('lesson-body').querySelector('[data-action="variant"]').focus({ preventScroll: true });
+      $('lesson-body').querySelector('[data-action="quiz"]').focus({ preventScroll: true });
       break;
     case 'probe':
       s.probe = Number(b.dataset.index);
@@ -628,9 +617,6 @@ $('lesson-body').onclick = (e) => {
       b.setAttribute('aria-expanded', String(s.hint));
       b.textContent = s.hint ? '收起提示 ↑' : '给我一点提示 ↓';
       break;
-    case 'reveal-card':
-      message(cards()[s.card][3], true);
-      break;
     case 'related-exercise': {
       const [kind, family, variant] = relatedExercises[cards()[s.card][0]];
       s.kind = kind;
@@ -641,14 +627,21 @@ $('lesson-body').onclick = (e) => {
       $('practice-family').focus({ preventScroll: true });
       break;
     }
-    case 'next-card':
-      s.card = (s.card + 1) % cards().length;
-      s.hint = false;
-      s.feedback = '';
-      s.correct = false;
+    case 'prev-card':
+    case 'next-card': {
+      const delta = b.dataset.action === 'next-card' ? 1 : -1;
+      if (step.activity === 'practice') {
+        const order = formOrder(practice[s.kind]);
+        const index = order.findIndex(([i, j]) => s.family === i && s.variant === j);
+        [s.family, s.variant] = order[(index + delta + order.length) % order.length];
+      } else {
+        s.card = (s.card + delta + cards().length) % cards().length;
+      }
+      resetExercise();
       renderLesson();
-      $('lesson-body').querySelector('[data-action="next-card"]').focus({ preventScroll: true });
+      $('study-card').focus({ preventScroll: true });
       break;
+    }
     case 'jump':
       go(Number(b.dataset.value));
       if (step.activity === 'fold') {
@@ -732,30 +725,41 @@ $('lesson-body').onclick = (e) => {
     }
   }
 };
-for (const key of ['radius', 'period', 'phase'])
-  $(key).oninput = (e) => {
+$('book-controls').onclick = (e) => {
+  const chip = e.target.closest('button');
+  if (!chip) return;
+  if (chip.dataset.x !== undefined) {
+    go(Number(chip.dataset.x));
+    return;
+  }
+  if (chip.dataset.paramValue !== undefined) {
     pause();
-    s.wheel[key] = Number(e.target.value);
+    s.parameters[task().parameter] = Number(chip.dataset.paramValue);
     s.records = [];
     renderControls();
     renderRecords();
     renderStage();
-  };
+    $('book-controls')
+      .querySelector('[data-param-value="' + chip.dataset.paramValue + '"]')
+      .focus({ preventScroll: true });
+  }
+};
+$('book-controls').onchange = (e) => {
+  if (e.target.id === 'sample-time' && e.target.value !== '') go(Number(e.target.value));
+};
 
 function pointerPosition(e) {
-  const p = drawing.point(e),
-    g = drawing.geometry();
+  const activeDrawing = textbook() ? bookDrawing : drawing;
+  const p = activeDrawing.point(e),
+    g = activeDrawing.geometry();
   let pos;
   if (grip === 'dial') {
     if (Math.hypot(p.x - g.cx, p.y - g.cy) < g.r * 0.17) return;
     let deg = wrap(Math.atan2(g.cy - p.y, p.x - g.cx) / RAD);
     const snap = Math.round(deg / 15) * 15;
     if (Math.abs(deg - snap) < 1.8) deg = snap;
-    if (physical()) pos = timeAtAngle(deg, s.position, s.wheel);
-    else {
-      if (deg === 0 || deg === 360) deg = s.position - g.start > 180 ? 360 : 0;
-      pos = g.start + deg;
-    }
+    if (deg === 0 || deg === 360) deg = s.position - g.start > 180 ? 360 : 0;
+    pos = g.start + deg;
   } else {
     pos = g.start + ((p.x - g.gx) / (g.right - g.gx)) * (g.end - g.start);
     // A saved dot can be selected even with a fingertip slightly off centre.
@@ -763,38 +767,54 @@ function pointerPosition(e) {
       .filter((t) => t >= g.start && t <= g.end)
       .sort((a, b) => Math.abs(a - pos) - Math.abs(b - pos))[0];
     if (near !== undefined && Math.abs(g.px(near) - p.x) < 7) pos = near;
-    else if (!physical() && Math.abs(pos - Math.round(pos / 15) * 15) < 1.6) pos = Math.round(pos / 15) * 15;
+    else if (!textbook() && Math.abs(pos - Math.round(pos / 15) * 15) < 1.6) pos = Math.round(pos / 15) * 15;
   }
   go(pos);
 }
-const svg = $('drawing');
-svg.addEventListener('pointerdown', (e) => {
-  if (grip || e.button !== 0) return;
-  const area = e.target.closest('[data-grip]');
-  if (!area) return;
-  grip = area.dataset.grip;
-  svg.setPointerCapture(e.pointerId);
-  pointerPosition(e);
-  e.preventDefault();
-});
-svg.addEventListener('pointermove', (e) => {
-  if (grip && svg.hasPointerCapture(e.pointerId)) pointerPosition(e);
-});
-svg.addEventListener('lostpointercapture', () => {
-  grip = null;
-});
-svg.addEventListener('pointerup', (e) => {
-  if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
-  grip = null;
-});
-svg.addEventListener('pointercancel', () => {
-  grip = null;
-});
+for (const svg of [$('drawing'), $('textbook-drawing')]) {
+  svg.addEventListener('pointerdown', (e) => {
+    if (grip || e.button !== 0) return;
+    const target = e.target.closest('[data-textbook-x]');
+    if (target) {
+      go(Number(target.dataset.textbookX));
+      e.preventDefault();
+      return;
+    }
+    const area = e.target.closest('[data-grip]');
+    if (!area) return;
+    grip = area.dataset.grip;
+    svg.setPointerCapture(e.pointerId);
+    pointerPosition(e);
+    e.preventDefault();
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (grip && svg.hasPointerCapture(e.pointerId)) pointerPosition(e);
+  });
+  svg.addEventListener('lostpointercapture', () => {
+    grip = null;
+  });
+  svg.addEventListener('pointerup', (e) => {
+    if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+    grip = null;
+  });
+  svg.addEventListener('pointercancel', () => {
+    grip = null;
+  });
+  new ResizeObserver(() => {
+    if (!svg.hasAttribute('hidden')) renderStage();
+  }).observe(svg);
+}
+$('textbook-drawing').onkeydown = (e) => {
+  const target = e.target.closest('[data-textbook-x]');
+  if (target && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    go(Number(target.dataset.textbookX));
+  }
+};
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     pause();
     renderStage();
   }
 });
-new ResizeObserver(() => renderStage()).observe(svg);
 refresh();

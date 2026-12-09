@@ -26,22 +26,19 @@ export function trigValue(kind, degrees) {
   return kind === 'sin' ? point.y : kind === 'cos' ? point.x : point.tan;
 }
 
-const tanScales = [2, 5, 10, 20, 50, 100, 200, 500, 1000];
+export const TANGENT_LIMIT = 10000;
+// Match both value and slope at |y| = 1 so the scale introduces no corner in the graph.
+const compressSlope = (magnitude) => (magnitude <= 1 ? magnitude : 1 + Math.log1p(2 * (magnitude - 1)) / 2);
+const compressedLimit = compressSlope(TANGENT_LIMIT);
 
-// Separate thresholds for expanding and shrinking keep the axes still near a scale boundary.
-export function tangentScale(value, previous = tanScales[0]) {
-  if (value === null) return previous;
-  const magnitude = Math.abs(value);
-  const fit = tanScales.find((span) => magnitude <= span) ?? tanScales[tanScales.length - 1];
-  if (fit < previous && magnitude > 0.8 * fit) {
-    return tanScales[tanScales.indexOf(fit) + 1];
-  }
-  return fit;
+export function tangentAxisOffset(value, mode = 'compressed') {
+  if (mode === 'linear') return value / TANGENT_LIMIT;
+  return (Math.sign(value) * compressSlope(Math.abs(value))) / compressedLimit;
 }
 
 // Intersect each monotone branch with the actual viewport before sampling it.
 // Angle samples describe the bend; extra y samples reach even a very steep end smoothly.
-export function tangentBranches(start, end, limit) {
+export function tangentBranches(start, end, limit = TANGENT_LIMIT) {
   const halfWidth = Math.atan(limit) / RAD;
   const parts = [];
   const first = Math.ceil((start - halfWidth) / 180);
@@ -52,11 +49,21 @@ export function tangentBranches(start, end, limit) {
     const high = Math.min(end, centre + halfWidth);
     const angles = new Set([low, high]);
     for (let a = Math.ceil(low / 2) * 2; a < high; a += 2) angles.add(a);
-    for (let j = -31; j <= 31; j++) {
-      const a = centre + Math.atan((limit * j) / 32) / RAD;
-      if (a > low && a < high) angles.add(a);
+    // Cluster samples near a pole without missing the mid-sized readings on the compressed scale.
+    for (let value = 1; value < limit; value *= 1.25) {
+      const a = Math.atan(value) / RAD;
+      if (centre + a > low && centre + a < high) angles.add(centre + a);
+      if (centre - a > low && centre - a < high) angles.add(centre - a);
     }
-    parts.push([...angles].sort((a, b) => a - b).map((a) => [a, trigValue('tan', a)]));
+    parts.push(
+      [...angles]
+        .sort((a, b) => a - b)
+        .map((a) => {
+          if (a === centre + halfWidth) return [a, limit];
+          if (a === centre - halfWidth) return [a, -limit];
+          return [a, trigValue('tan', a)];
+        })
+    );
   }
   return parts;
 }

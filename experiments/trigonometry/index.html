@@ -4,28 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#dcecf8">
-  <meta name="description" content="转动单位圆上的小灯，亲手描出三角函数图像，学习公式与周期运动。">
+  <meta name="description" content="转动单位圆，亲手描出三角函数图像，练习找角和公式，探索正弦图像与应用。">
   <title>三角函数实验室 · 物理实验室</title>
   <link rel="icon" href="../../favicon.ico">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./flashcards.css">
   <script defer src="./app.bundle.js"></script>
 </head>
 <body>
   <header class="sitebar">
-    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>物理实验室</a>
-    <span class="breadcrumb">／　数学实验</span>
-    <a class="back" href="../../index.html">← 返回实验库</a>
+    <a class="back" href="../../index.html" aria-label="返回物理实验库">← 实验库</a>
+    <h1>三角函数实验室</h1>
+    <nav id="lessons" aria-label="选择课程">
+      <button data-lesson="0" aria-pressed="true"><b>01</b> 转轮画图</button>
+      <button data-lesson="1" aria-pressed="false"><b>02</b> 找角与公式</button>
+      <button data-lesson="2" aria-pressed="false"><b>03</b> 正弦图像与应用</button>
+    </nav>
   </header>
   <main>
-    <div class="heading">
-      <h1>三角函数实验室</h1>
-      <nav id="lessons" aria-label="选择课程">
-        <button data-lesson="0" aria-pressed="true"><b>01</b> 转轮画图</button>
-        <button data-lesson="1" aria-pressed="false"><b>02</b> 找角与公式</button>
-        <button data-lesson="2" aria-pressed="false"><b>03</b> 轮子与时间</button>
-      </nav>
-    </div>
-
     <div class="workspace">
       <section class="instrument card" aria-labelledby="stage-title">
         <div class="stage-head">
@@ -35,7 +31,7 @@
             <button data-kind="cos" aria-pressed="false">余弦 <i>cos</i></button>
             <button data-kind="tan" aria-pressed="false">正切 <i>tan</i></button>
           </div>
-          <span id="wheel-equation" class="equation" hidden></span>
+          <span id="book-equation" class="equation" hidden></span>
         </div>
         <svg id="drawing" role="img" aria-label="可拖动的单位圆与函数记录纸" viewBox="0 0 900 326">
           <defs>
@@ -44,6 +40,7 @@
           </defs>
           <g id="paper"></g><g id="path-layer"></g><g id="live-layer"></g>
         </svg>
+        <svg id="textbook-drawing" role="group" aria-label="教材函数图像，可拖动图线或选取标记点" viewBox="0 0 900 300" hidden></svg>
         <div class="readouts">
           <div><span id="read-key-a">转过的角 θ</span><strong id="read-a"></strong></div>
           <div><span id="read-key-b">左右 · cos θ</span><strong id="read-b"></strong></div>
@@ -52,13 +49,7 @@
         <div id="mobile-practice" class="mobile-practice" hidden>
           <span id="mobile-reading"></span><button type="button" id="plot-return">回到这道题 ↓</button>
         </div>
-        <section class="wheel-panel" id="wheel-panel" hidden aria-label="转轮参数，每次改变一项">
-          <div class="params">
-            <label>轮子半径 <b id="radius-out"></b><input id="radius" type="range" min="1" max="3" step=".5" value="2"></label>
-            <label>一圈用时 <b id="period-out"></b><input id="period" type="range" min="4" max="12" step="1" value="8"></label>
-            <label>起始角 <b id="phase-out"></b><input id="phase" type="range" min="0" max="270" step="90" value="0"></label>
-          </div>
-        </section>
+        <section class="book-controls" id="book-controls" hidden aria-label="本步实验操作"></section>
         <div class="controls">
           <div class="slider-line"><label for="position" id="position-label">转动指针</label><output for="position" id="position-text"></output>
             <input id="position" type="range" min="0" max="360" step="0.1" value="120" aria-label="转动指针">
@@ -72,6 +63,7 @@
         <div class="plot-tools">
           <div class="plot-option"><label for="trace">记录方式</label><select id="trace"><option value="line">连续画线</option><option value="dots">十二等分描点</option><option value="manual">自己记点</option></select></div>
           <button id="record">＋ 记下这一点</button>
+          <label id="tan-axis-control" hidden>纵轴 <select id="tan-axis" aria-label="正切纵轴刻度" title="全景图把大数挤紧，按刻度数字读值。切换等距刻度可查看标准坐标中的形状。"><option value="compressed">全景 · 压缩刻度</option><option value="linear">等距刻度</option></select></label>
           <div id="angle-options" class="angle-options">
             <label class="sr" for="window">观察的转角范围</label><select id="window" title="观察的转角范围"><option value="0">0° 至 360°</option><option value="-360">−360° 至 0°</option><option value="360">360° 至 720°</option></select>
             <button id="unit" aria-label="角度和弧度切换">角度 °</button>
