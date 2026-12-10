@@ -8,7 +8,7 @@
   <title>万象实验室 · 自己动手 丰衣足食</title>
   <link rel="icon" href="./assets/wanxiang-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/catalog.css">
-  <script defer src="./assets/catalog.js"></script>
+  <script defer src="./assets/catalog.js?v=cover-loop-2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#catalog">跳到实验目录</a>
@@ -67,12 +67,16 @@
     <section class="catalog" id="catalog" aria-labelledby="catalog-title">
       <div class="catalog-heading">
         <h2 id="catalog-title">实验目录</h2>
+        <button id="cover-motion" class="filter" type="button" hidden>播放封面动图</button>
         <div id="filters" class="filters" role="group" aria-label="按学科筛选" hidden></div>
       </div>
       <p class="sr-only" id="result" role="status"></p>
       <div class="grid">
         <a class="card" data-subject="物理" href="./experiments/eclipse/index.html">
-          <img class="visual" src="./assets/covers/eclipse-still.webp" data-loop="./assets/covers/eclipse.webp" width="680" height="340" loading="lazy" alt="">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/covers/eclipse-still.webp">
+            <img class="visual" src="./assets/covers/eclipse.webp" width="680" height="340" loading="lazy" alt="">
+          </picture>
           <div class="card-body">
             <div class="card-meta">物理 · 天文</div>
             <h3>日食与月食</h3><span class="open-arrow" aria-hidden="true">↗</span>
@@ -80,7 +84,10 @@
           </div>
         </a>
         <a class="card" data-subject="数学" href="./experiments/trigonometry/index.html">
-          <img class="visual" src="./assets/covers/trigonometry-still.webp" data-loop="./assets/covers/trigonometry.webp" width="680" height="340" loading="lazy" alt="">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/covers/trigonometry-still.webp">
+            <img class="visual" src="./assets/covers/trigonometry.webp" width="680" height="340" loading="lazy" alt="">
+          </picture>
           <div class="card-body">
             <div class="card-meta">数学 · 函数</div>
             <h3>三角函数实验室</h3><span class="open-arrow" aria-hidden="true">↗</span>
@@ -88,7 +95,10 @@
           </div>
         </a>
         <a class="card" data-subject="物理" href="./experiments/heat-engine/index.html">
-          <img class="visual" src="./assets/covers/heat-engine-still.webp" data-loop="./assets/covers/heat-engine.webp" width="680" height="340" loading="lazy" alt="">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/covers/heat-engine-still.webp">
+            <img class="visual" src="./assets/covers/heat-engine.webp" width="680" height="340" loading="lazy" alt="">
+          </picture>
           <div class="card-body">
             <div class="card-meta">物理 · 热学</div>
             <h3>四冲程内燃机</h3><span class="open-arrow" aria-hidden="true">↗</span>
@@ -96,7 +106,10 @@
           </div>
         </a>
         <a class="card" data-subject="物理" href="./experiments/sound-lab/index.html">
-          <img class="visual" src="./assets/covers/sound-lab-still.webp" data-loop="./assets/covers/sound-lab.webp" width="680" height="340" loading="lazy" alt="">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/covers/sound-lab-still.webp">
+            <img class="visual" src="./assets/covers/sound-lab.webp" width="680" height="340" loading="lazy" alt="">
+          </picture>
           <div class="card-body">
             <div class="card-meta">物理 · 声学</div>
             <h3>声音波形实验室</h3><span class="open-arrow" aria-hidden="true">↗</span>
@@ -104,7 +117,10 @@
           </div>
         </a>
         <a class="card" id="force-equilibrium-card" data-subject="物理" href="./experiments/force-equilibrium/index.html">
-          <img class="visual" src="./assets/covers/force-equilibrium-still.webp" data-loop="./assets/covers/force-equilibrium.webp" width="680" height="340" loading="lazy" alt="">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/covers/force-equilibrium-still.webp">
+            <img class="visual" src="./assets/covers/force-equilibrium.webp" width="680" height="340" loading="lazy" alt="">
+          </picture>
           <div class="card-body">
             <div class="card-meta">物理 · 力学</div>
             <h3>力的合成与平衡</h3><span class="open-arrow" aria-hidden="true">↗</span>
@@ -112,7 +128,10 @@
           </div>
         </a>
         <a class="card" data-subject="物理" href="./experiments/galaxy/index.html">
-          <img class="visual" src="./assets/covers/galaxy-still.webp" data-loop="./assets/covers/galaxy.webp" width="680" height="340" loading="lazy" alt="">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/covers/galaxy-still.webp">
+            <img class="visual" src="./assets/covers/galaxy.webp" width="680" height="340" loading="lazy" alt="">
+          </picture>
           <div class="card-body">
             <div class="card-meta">物理 · 天文</div>
             <h3>银河系</h3><span class="open-arrow" aria-hidden="true">↗</span>
@@ -120,7 +139,10 @@
           </div>
         </a>
         <a class="card" data-subject="物理" href="./experiments/motion-lab/index.html">
-          <img class="visual" src="./assets/covers/motion-lab-still.webp" data-loop="./assets/covers/motion-lab.webp" width="680" height="340" loading="lazy" alt="">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/covers/motion-lab-still.webp">
+            <img class="visual" src="./assets/covers/motion-lab.webp" width="680" height="340" loading="lazy" alt="">
+          </picture>
           <div class="card-body">
             <div class="card-meta">物理 · 力学</div>
             <h3>直线运动探究实验室</h3><span class="open-arrow" aria-hidden="true">↗</span>
@@ -128,7 +150,10 @@
           </div>
         </a>
         <a class="card" data-subject="物理" href="./experiments/circuit-bench/index.html">
-          <img class="visual" src="./assets/covers/circuit-bench-still.webp" data-loop="./assets/covers/circuit-bench.webp" width="680" height="340" loading="lazy" alt="">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/covers/circuit-bench-still.webp">
+            <img class="visual" src="./assets/covers/circuit-bench.webp" width="680" height="340" loading="lazy" alt="">
+          </picture>
           <div class="card-body">
             <div class="card-meta">物理 · 电学</div>
             <h3>电学实验台</h3><span class="open-arrow" aria-hidden="true">↗</span>

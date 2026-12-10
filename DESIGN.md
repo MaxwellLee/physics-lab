@@ -35,7 +35,7 @@
 1. 选一个能认出本实验的变化。处理正弦时，让圆上点的高度和曲线纵坐标同步。处理平衡时，让绳向、力向和力三角形彼此一致。
 2. 输出约 2∶1 的无声循环 WebP，再导出相同构图的代表帧。当前系列使用 680 × 340 为主要规格，约 4 秒一轮。缩小到手机卡宽时应能读出主要现象。
 3. 用背景色和物体轮廓建立层次。标题、学科和介绍排在图片下面。日食、运动记录、热机等有方向的过程按物理顺序表现。循环接缝可用停顿或转场清楚区分相邻两次演示。
-4. 代表帧先显示。进入视口时替换为动图，离开视口或切换到后台时切回代表帧。系统偏好减少动态时显示代表帧。动图请求失败时卡片仍可点击。
+4. 直接将循环 WebP 写入图片的 `src`，用原生延迟加载控制请求时机。系统偏好减少动态时，由 `picture` 选用代表帧，访客也可以点击目录旁的「播放封面动图」覆盖这一选择。动图加载出错时临时显示代表帧并自动重试一次，恢复联网后可再次重试。
 5. 首页土星为数字绘制的示意图。球面使用 NASA/JPL-Caltech 的土星模型纹理，光环和照明由程序生成。[NASA 土星纹理说明](https://science.nasa.gov/3d-resources/saturn/)
 
 ## 新增一项实验
@@ -44,9 +44,12 @@
 
 ```html
 <a class="card" data-subject="数学" href="./experiments/trigonometry/index.html">
-  <img class="visual" src="./assets/covers/trigonometry-still.webp"
-       data-loop="./assets/covers/trigonometry.webp"
-       width="680" height="340" loading="lazy" alt="">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)"
+            srcset="./assets/covers/trigonometry-still.webp">
+    <img class="visual" src="./assets/covers/trigonometry.webp"
+         width="680" height="340" loading="lazy" alt="">
+  </picture>
   <div class="card-body">
     <div class="card-meta">数学 · 函数</div>
     <h3>三角函数实验室</h3><span class="open-arrow" aria-hidden="true">↗</span>

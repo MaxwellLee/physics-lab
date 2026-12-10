@@ -3,40 +3,47 @@
   const filters = document.getElementById("filters");
   const result = document.getElementById("result");
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
-  const visible = new Set();
+  const motionButton = document.getElementById("cover-motion");
+  const stillSources = document.querySelectorAll(".card picture source");
+  let playWhenReduced = false;
+  try { playWhenReduced = localStorage.getItem("wanxiang.playCovers") === "yes"; } catch {}
 
-  function updateCover(card) {
-    const img = card.querySelector(".visual");
-    const play = !preference.matches && !document.hidden && !card.hidden && visible.has(card);
-    const src = play && img.dataset.loop ? img.dataset.loop : img.dataset.still;
-    if (img.getAttribute("src") !== src) img.src = src;
-  }
-
-  function updateCovers() {
-    cards.forEach(updateCover);
-  }
-
-  const observer = "IntersectionObserver" in window && new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      const card = entry.target.closest(".card");
-      if (entry.isIntersecting) visible.add(card);
-      else visible.delete(card);
-      updateCover(card);
+  function syncMotionPreference() {
+    for (const source of stillSources) {
+      source.media = playWhenReduced ? "not all" : preference.media;
     }
-  });
-
-  for (const card of cards) {
-    const img = card.querySelector(".visual");
-    img.dataset.still = img.getAttribute("src");
-    img.addEventListener("error", () => {
-      if (img.getAttribute("src") === img.dataset.loop) {
-        delete img.dataset.loop;
-        updateCover(card);
-      }
-    });
-    if (observer) observer.observe(img);
-    else visible.add(card);
+    motionButton.hidden = !preference.matches;
+    motionButton.textContent = playWhenReduced ? "使用静态封面" : "播放封面动图";
   }
+  motionButton.addEventListener("click", () => {
+    playWhenReduced = !playWhenReduced;
+    try { localStorage.setItem("wanxiang.playCovers", playWhenReduced ? "yes" : "no"); } catch {}
+    syncMotionPreference();
+  });
+  preference.addEventListener("change", syncMotionPreference);
+  syncMotionPreference();
+
+  const failedCovers = new Set();
+  for (const source of stillSources) {
+    const img = source.parentElement.querySelector("img");
+    const loop = img.getAttribute("src");
+    let retried = false;
+    function retry() {
+      if (failedCovers.delete(retry)) img.src = loop;
+    }
+    function showStill() {
+      if (img.getAttribute("src") !== loop || (img.currentSrc && img.currentSrc !== img.src)) return;
+      img.src = source.getAttribute("srcset");
+      failedCovers.add(retry);
+      if (!retried) {
+        retried = true;
+        window.setTimeout(retry, 2000);
+      }
+    }
+    img.addEventListener("error", showStill);
+    if (img.complete && img.currentSrc && !img.naturalWidth) showStill();
+  }
+  window.addEventListener("online", () => failedCovers.forEach(retry => retry()));
 
   const subjects = [...new Set(cards.map(card => card.dataset.subject))];
   for (const subject of ["全部", ...subjects]) {
@@ -55,15 +62,11 @@
       for (const other of filters.children) other.setAttribute("aria-pressed", String(other === button));
       for (const card of cards) {
         card.hidden = !all && card.dataset.subject !== subject;
-        updateCover(card);
       }
       result.textContent = subject + "，显示 " + count + " 个实验";
     });
     filters.append(button);
   }
-  preference.addEventListener("change", updateCovers);
-  document.addEventListener("visibilitychange", updateCovers);
-  updateCovers();
   filters.hidden = false;
 
   const audio = document.getElementById("soundtrack");
