@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f7f2">
+  <meta name="description" content="搭建家庭电路，观察支路通断、测电笔读数和保护器动作，判断短路、断路与漏电故障。">
+  <title>家庭电路 · 万象实验室</title>
+  <link rel="icon" href="../../assets/wanxiang-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/series.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="builder.css">
+  <script defer src="model.js"></script>
+  <script defer src="probe-art.js"></script>
+  <script defer src="probe-tool.js"></script>
+  <script defer src="diagram.js"></script>
+  <script defer src="builder-model.js"></script>
+  <script defer src="builder-canvas.js"></script>
+  <script defer src="viewport.js"></script>
+  <script defer src="builder-ui.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6v14m0-14C9 4 5 4 2 5v13c3-1 7-1 10 2 3-3 7-3 10-2V5c-3-1-7-1-10 1Z"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="i-circuit" viewBox="0 0 24 24"><path d="M4 5v10h8V7h8v12"/><circle cx="4" cy="4" r="2"/><circle cx="20" cy="20" r="2"/></symbol>
+  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="m5 3 14 10-7 1-4 6Z"/></symbol>
+  <symbol id="i-probe" viewBox="0 0 24 24"><path d="m5 19 3-6 8-9 4 4-8 9-7 2Zm0 0-2 2m11-15 4 4"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 13h5l3-8 4 14 3-8 2 2h3"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v9m-5-6a8 8 0 1 0 10 0"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M8 15a7 7 0 1 1 8 0l-1 3H9Zm2 6h4"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+</svg>
+<header class="topbar"><div class="bar-inner">
+  <a class="brand" href="../../index.html" aria-label="返回实验目录，万象实验室">
+    <img src="../../assets/wanxiang-mark.svg" width="32" height="32" alt="">
+    <span>万象实验室<small lang="en">WANXIANG LAB</small></span>
+    <span class="back-label">← 返回实验目录</span>
+  </a>
+  <button class="book-btn" id="book"><svg><use href="#i-book"/></svg>教材对照</button>
+</div></header>
+<main>
+  <div class="intro"><div><div class="chapter"><span>物理 · 电学</span>人教版九年级 · 第十九章</div><h1>家庭电路</h1>
+    <p id="mode-intro">拖入一只电器，观察干路电流怎样改变。</p></div>
+    <div class="modes" role="group" aria-label="学习模式"><button id="build" aria-pressed="true"><svg><use href="#i-pointer"/></svg>自由搭建</button><button id="explore" aria-pressed="false"><svg><use href="#i-circuit"/></svg>教材探究</button><button id="challenge" aria-pressed="false"><svg><use href="#i-target"/></svg>故障挑战</button></div>
+  </div>
+  <section id="builder" aria-label="自由搭建工作台">
+    <section class="panel build-library" aria-labelledby="library-heading">
+      <div class="panel-head"><h2 id="library-heading"><svg><use href="#i-bulb"/></svg>元件库</h2></div>
+      <p class="build-help">拖入画布，或点击添加</p>
+      <div id="build-palette"></div>
+      <label class="build-field" for="build-route">新元件接线<select id="build-route"><option value="auto">按类型快接</option><option value="none">逐线手接</option><option value="socket">快接插座支路</option><option value="lighting">快接照明支路</option><option value="ac">快接空调支路</option></select></label>
+    </section>
+    <section class="panel build-board" aria-label="可编辑配电板">
+      <div class="panel-head"><h2><svg><use href="#i-circuit"/></svg>配电工作台</h2><button class="protection-link" data-protection-guide aria-haspopup="dialog">空开与漏保</button><div class="state-chip" id="build-status"><i></i><span>总闸合闸</span></div></div>
+      <div class="tools build-tools">
+        <label for="build-template">配电板</label><select id="build-template"><option value="home">家庭示例</option><option value="empty">空白配电板</option></select>
+        <span id="build-count"></span><span id="build-compact-amps"></span>
+        <button id="build-undo" class="reset" disabled><svg><use href="#i-reset"/></svg>撤销</button>
+        <button id="build-reset" title="恢复当前配电板的初始布局，可撤销" disabled>重置</button>
+      </div>
+      <div class="surface">
+        <div id="build-scroll" tabindex="0" aria-label="自由搭建画布，可横向滚动"><div id="build-drawing"></div></div>
+        <div class="canvas-foot"><div class="legend"><span><i class="l"></i>L 相线</span><span><i class="n"></i>N 中性线</span><span><i class="pe"></i>PE 保护线</span></div><span class="model-note">导线长度仅作示意，忽略线阻</span><span id="build-pan-hint" hidden>可左右滑动</span>
+          <div class="zoom"><button id="build-smaller" aria-label="缩小工作台">−</button><output id="build-scale">100%</output><button id="build-larger" aria-label="放大工作台">+</button><button id="build-fit" aria-label="显示整张配电板" title="显示整张配电板"><svg><use href="#i-focus"/></svg></button></div>
+        </div>
+      </div>
+      <div class="board-note" id="build-note" role="status"></div>
+    </section>
+    <aside class="build-rail">
+      <section class="panel readings"><div class="panel-head"><h2><svg><use href="#i-wave"/></svg>实时读数</h2><span class="live-dot"></span></div>
+        <div class="meter"><div>干路电流 <span>I</span></div><strong id="build-amps">—</strong><small>A</small></div>
+        <dl class="metrics"><div><dt>工作总功率</dt><dd><b id="build-watts">—</b> W</dd></div><div><dt>进户电压</dt><dd><b>220</b> V</dd></div></dl>
+      </section>
+      <section class="panel"><div class="panel-head"><h2><svg><use href="#i-pointer"/></svg>元件与接线</h2></div>
+        <div class="build-selection"><p id="build-selection-name">点选元件，查看接线</p><div id="build-inspector" hidden>
+          <p id="build-selection-state"></p>
+          <div id="build-terminals" aria-label="元件端子"></div>
+          <label class="build-field" for="build-connection">支路快接<select id="build-connection"><option value="custom" disabled>逐线连接</option><option value="none">断开所有进线</option><option value="socket">插座支路</option><option value="lighting">照明支路</option><option value="ac">空调支路</option></select></label>
+          <div class="build-actions"><button id="build-toggle">切换开关</button><button id="build-test" hidden>漏保试验</button><button id="build-delete">移除</button></div>
+        </div><div id="build-pending" hidden><p id="build-wire-label"></p><div class="build-actions"><button id="build-unwire">拆下此线</button><button id="build-cancel">取消选线</button></div></div></div>
+      </section>
+    </aside>
+  </section>
+  <div class="layout" id="textbook-workspace" hidden>
+    <section class="board panel" aria-label="家庭配电实验区">
+      <div class="panel-head"><h2><svg><use href="#i-circuit"/></svg>家庭配电图</h2><button class="protection-link" data-protection-guide aria-haspopup="dialog">空开与漏保</button><div class="state-chip" id="overall"><i></i><span>已接通</span></div></div>
+      <div class="tools"><label for="scenario" id="scene-label">情境</label><select id="scenario" aria-label="实验情境"></select><button id="next" hidden>换一道题 <span>↻</span></button>
+        <div class="tool-sep"></div><div class="tool-group" aria-label="画布工具"><button id="operate" aria-pressed="true"><svg><use href="#i-pointer"/></svg>操作</button><button id="probe" aria-pressed="false"><svg><use href="#i-probe"/></svg>测电笔</button></div>
+        <button class="reset" id="reset" title="恢复当前情境的初始状态"><svg><use href="#i-reset"/></svg><span>重置</span></button>
+      </div>
+      <div class="surface" id="surface">
+        <div id="probe-instruction" class="probe-instruction" hidden>
+          <span>手指按住金属笔卡，握住绝缘笔身。点导线或圆形测点，观察笔内氖管。</span>
+          <button id="probe-guide" type="button">放大看握法</button><button id="lift-probe" type="button" hidden>提笔</button>
+        </div>
+        <p class="scroll-help">左右滑动查看全部支路</p>
+        <div class="drawing-scroll" id="drawing-scroll" tabindex="0" aria-label="配电图，可横向滚动"><div id="drawing"></div></div>
+        <div class="canvas-foot"><div class="legend"><span><i class="l"></i>L 相线</span><span><i class="n"></i>N 中性线</span><span><i class="pe"></i>PE 保护线</span></div><span class="model-note">导线长度仅作示意，忽略线阻</span>
+          <div class="zoom"><button id="smaller" aria-label="缩小配电图">−</button><output id="zoom">100%</output><button id="larger" aria-label="放大配电图">+</button><button id="fit" title="适应画布宽度" aria-label="适应画布宽度"><svg><use href="#i-focus"/></svg></button></div>
+        </div>
+      </div>
+      <div class="board-note" id="board-note" role="status"></div>
+    </section>
+    <aside class="rail">
+      <section class="panel readings"><div class="panel-head"><h2><svg><use href="#i-wave"/></svg>实时读数</h2><span class="live-dot" title="随电路更新"></span></div>
+        <div class="meter"><div>干路电流 <span>I</span></div><strong id="amps">—</strong><small>A</small></div>
+        <dl class="metrics"><div><dt>进户电压</dt><dd><b id="volts">—</b> V</dd></div><div><dt>工作总功率</dt><dd><b id="watts">—</b> W</dd></div></dl>
+      </section>
+      <section class="panel branches"><div class="panel-head"><h2><svg><use href="#i-power"/></svg>配电状态</h2></div><div id="switches"></div></section>
+      <section class="panel inspector"><div class="panel-head"><h2><svg><use href="#i-bulb"/></svg><span id="detail-heading">元件观察</span></h2></div><div class="detail"><h3 id="detail-title"></h3><div id="probe-closeup" hidden></div><p id="detail-text"></p></div></section>
+    </aside>
+    <section class="panel task" id="task"><div class="task-icon"><svg><use href="#i-target"/></svg></div><div class="task-body"><div class="task-label" id="task-label">观察任务</div><h2 id="task-title"></h2><p id="task-text"></p><div id="answer-area" hidden><label for="answer">我的判断</label><select id="answer"></select><button id="check">验证判断</button></div><p id="feedback" role="status"></p></div><button id="repair" hidden>模拟排故 <svg><use href="#i-arrow"/></svg></button></section>
+  </div>
+  <footer>教学模拟 · 仅在屏幕上操作，勿接触真实家庭电路。<button id="assumptions">模型说明</button></footer>
+</main>
+<template id="protection-content">
+  <article class="protection-guide">
+    <h3>为什么图中只在普通插座支路画漏保？</h3>
+    <p>教材第 139 页图 19.2-11 用三条分支说明独立保护。普通插座支路发生漏电时，这条支路被切断，其他支路上的灯和空调仍能工作。</p>
+    <p class="protection-standard">对新建住宅，自 2025 年 5 月 1 日起施行的《住宅项目规范》要求，各电源插座回路均应加设剩余动作电流不大于 30 mA 的保护电器。图中的空调通过专用插座取电，因此这个插座回路也属于规定范围。<a href="https://www.mohurd.gov.cn/gongkai/zc/wjk/art/2025/art_66adac27fa2144bb86f98fe4c297efd6.html" target="_blank" rel="noopener noreferrer">GB 55038—2025 第 7.4.3 条第 1 款</a></p>
+    <table><caption>三种装置各管什么？</caption>
+      <thead><tr><th scope="col">装置</th><th scope="col">过载、短路</th><th scope="col">剩余电流</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">普通空气开关</th><td>保护</td><td>无专门检测</td></tr>
+        <tr><th scope="row">仅带剩余电流保护的漏保（RCCB）</th><td>需配套过流保护</td><td>保护</td></tr>
+        <tr><th scope="row">兼有过流保护的漏保（RCBO，本图插座支路）</th><td>保护</td><td>保护</td></tr>
+      </tbody>
+    </table>
+    <p>普通空气开关会在过载持续一定时间或发生短路时跳闸。漏电保护的判据是剩余电流达到动作值。在本实验的单相回路中，保护器比较经相线流出和经中性线返回的电流大小。部分电流经其他路径返回时，两者出现差值。<a href="https://std.samr.gov.cn/search/videoDetailed?id=A81CE084B0C5C163E05397BE0A0A1017" target="_blank" rel="noopener noreferrer">全国标准信息公共服务平台 · 漏保类型</a></p>
+    <h3>看跳闸前的读数</h3>
+    <p>切换情境，分别比较支路工作电流和相线、中性线电流之差，判断是哪项保护先动作。</p>
+    <div class="protection-demos"><button data-protection-scene="overload">观察插座过载</button><button data-protection-scene="leak">观察水壶漏电</button><button data-protection-scene="short">观察照明短路</button></div>
+  </article>
+</template>
+<dialog id="reference" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title">教材对照</h2><button id="close-dialog" aria-label="关闭">×</button></div><div id="reference-body"></div></dialog>
+</body></html>
