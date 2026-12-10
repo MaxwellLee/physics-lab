@@ -6,7 +6,9 @@
   "description": "面向课堂演示的跨学科互动实验库",
   "scripts": {
     "preview": "node ./scripts/serve.mjs 8766",
-    "build": "npm run build:eclipse && npm run build:galaxy && npm run build:circuit-bench && npm run build:heat-engine && npm run build:sound-lab && npm run build:trigonometry && npm run build:force-equilibrium && npm run build:motion-lab",
+    "build": "npm run build:eclipse && npm run build:galaxy && npm run build:circuit-bench && npm run build:heat-engine && npm run build:sound-lab && npm run build:trigonometry && npm run build:force-equilibrium && npm run build:motion-lab && npm run build:generator-plants",
+    "build:generator-plants": "esbuild ./experiments/generator-plants/app.js --bundle --format=iife --target=es2020 --minify --outfile=./experiments/generator-plants/app.bundle.js",
+    "test:generator-plants": "node ./experiments/generator-plants/tests/physics.test.mjs && node ./experiments/generator-plants/tests/sections.test.mjs",
     "build:motion-lab": "esbuild ./experiments/motion-lab/app.js --bundle --format=iife --target=es2020 --minify --outfile=./experiments/motion-lab/app.bundle.js",
     "test:motion-lab": "node ./experiments/motion-lab/tests/model.test.mjs",
     "test:motion-lab:browser": "node ./experiments/motion-lab/tests/browser.smoke.mjs",

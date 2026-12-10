@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f2"><title>发电机与发电厂 · 万象实验室</title>
+  <link rel="icon" href="../../favicon.ico"><link rel="stylesheet" href="../../assets/series.css"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./lesson.css"><link rel="stylesheet" href="./stations.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html" aria-label="返回万象实验室目录" title="返回实验目录"><img class="brand-icon" src="../../assets/wanxiang-mark.svg" alt="" width="31" height="31"><strong>万象实验室</strong></a>
+    <span class="header-rule"></span><span class="course">物理 · 发电机与发电厂</span>
+    <button id="notes" class="notes"><i data-icon="book"></i>实验说明</button>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="side-heading"><h2>实验目录</h2><i data-icon="layers"></i></div>
+      <nav id="scenarios" aria-label="实验目录"></nav>
+      <a class="back" href="../../index.html"><i data-icon="back"></i> 返回实验库</a>
+    </aside>
+    <main>
+      <div class="page-heading"><div><p id="subject" class="eyebrow">电磁感应 <span>/</span> ELECTROMAGNETIC INDUCTION</p><h1 id="stage-title">交流发电机</h1><p id="subtitle">观察磁场中的线圈转动，追踪感应电流的产生与换向。</p></div></div>
+      <div class="workbench">
+        <div class="primary">
+          <section class="panel stage" aria-label="三维模型">
+            <div class="stage-head"><h2><i data-icon="cube"></i>三维模型</h2>
+              <div id="generator-mode" role="group" aria-label="发电机操作方式"><button id="manual-mode" aria-pressed="true">手摇发电</button><button id="auto-mode" aria-pressed="false">匀速演示</button></div>
+              <div id="station-views" role="group" aria-label="电厂观察视图" hidden><button data-layer="site">实站全景</button><button data-layer="equipment" title="原位透视屋顶、坝体或设备外壳">原位透视</button><button data-layer="grid">电网去向</button></div>
+              <div class="view-tools"><button id="view" title="切换观察方向"><i data-icon="eye"></i><span>正视图</span></button><button id="home-view" class="icon-btn" title="恢复全貌" aria-label="恢复全貌"><i data-icon="reset"></i></button><button id="expand" aria-pressed="false" title="放大观察" aria-label="放大观察"><i data-icon="focus"></i><span>放大观察</span></button></div></div>
+            <div id="viewport" tabindex="0" aria-label="三维模型视窗，可拖动旋转，方向键调整视角，加减键缩放">
+              <div class="stage-meta"><span class="indicator"></span><span id="status">已暂停</span><span id="wire-direction" hidden></span></div>
+              <div id="anchor" hidden><span></span><b></b></div>
+              <div id="map-pins"></div>
+              <button id="crank-tag" type="button" tabindex="-1" hidden>拖住摇柄</button>
+              <div class="gesture"><i data-icon="orbit"></i>拖动空白处转动视角 <em>·</em> 滚动或双指缩放</div>
+              <div id="fallback" hidden>此浏览器未能开启三维显示。可继续查看各部件说明，或在支持 WebGL 2 的浏览器中打开模型。</div>
+              <span id="load-status" role="status">正在载入实验…</span>
+            </div>
+            <div id="touch-detail" hidden><div><strong></strong><p></p></div><button aria-label="收起部件说明" class="square"><i data-icon="close"></i></button></div>
+            <div id="inside-guide" hidden aria-label="沿发电过程观察">
+              <button id="inside-prev" aria-label="上一个设备">‹</button>
+              <span id="inside-step"></span>
+              <button id="inside-next" aria-label="下一个设备">›</button>
+              <button id="inside-focus">放大此处</button>
+            </div>
+            <div id="destination-bar" hidden><span>追踪终点</span><div id="targets"></div><strong id="end-use"></strong></div>
+            <div class="controls" id="manual-controls">
+              <div class="hold-actions"><button id="hold-forward" class="hold primary-hold">按住正摇</button><button id="hold-back" class="hold">按住反摇</button></div>
+              <output id="manual-motion">摇柄静止</output>
+              <button id="manual-reset" title="重置实验" aria-label="重置手摇实验" class="square"><i data-icon="reset"></i></button>
+            </div>
+            <div class="controls" id="auto-controls"><button id="play" class="play" aria-label="播放"><i data-icon="play"></i><span>播放</span></button>
+              <button id="reverse" class="square" title="切换转动方向" aria-label="切换转动方向"><i data-icon="reverse"></i></button>
+              <label class="speed" title="演示速度"><select id="speed" aria-label="速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+              <label class="phase" id="phase-wrap"><span>转角</span><input id="phase" type="range" min="0" max="360" step="1" value="68"><output id="angle">68°</output></label>
+              <button id="reset" title="重置实验" aria-label="重置实验" class="square"><i data-icon="reset"></i></button>
+            </div>
+            <div id="manual-stats"><div><span>线圈转角</span><output id="manual-angle">68°</output></div><div><span>感应电流 <small>相对值</small></span><output id="manual-current">0.00</output></div><div><span class="lamp-dot"></span><output id="lamp-state">灯泡熄灭</output></div><label><input type="checkbox" id="bench-closed" checked>闭合外电路</label></div>
+            <p id="model-note"></p>
+          </section>
+          <section class="panel" id="grid-guide" hidden><h2><i data-icon="flow"></i>从电厂到用户</h2><div id="grid-steps"></div><p>金色光点表示电能输送方向。各电源共同向电网供电，这里用一条典型路径演示发电、输电、配电和用电。</p></section>
+          <section id="signal" class="panel signal">
+            <div class="signal-head"><h2><i data-icon="wave"></i><span id="plot-title">手摇电压记录</span></h2><span class="measure">相对值 <strong id="voltage">0.00</strong></span></div>
+            <div class="scope-plot"><div class="yaxis" aria-hidden="true"><span>+2</span><span>0</span><span>−2</span></div><svg id="wave" viewBox="0 0 600 96" preserveAspectRatio="none" role="img" aria-label="感应电压随转角的变化曲线"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#65d8c5" stop-opacity=".17"/><stop offset="1" stop-color="#65d8c5" stop-opacity="0"/></linearGradient></defs><g id="grids"></g><path id="area" fill="url(#fill)"/><path id="trace" fill="none" stroke="#68deca" stroke-width="2" vector-effect="non-scaling-stroke"/><line id="probe" y1="5" y2="90" stroke="#e8b66d" stroke-dasharray="3 4"/><circle id="probe-dot" r="4" fill="#ffd087" stroke="#1a2226" stroke-width="1.5"/></svg></div>
+            <div class="axis"><span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span></div>
+          </section>
+          <section class="panel inquiry" id="inquiry">
+            <h2><i data-icon="book"></i>发电机原理探究</h2>
+            <div id="lesson-tabs" role="group" aria-label="探究主题"></div>
+            <h3 id="lesson-question"></h3><p id="lesson-body"></p>
+            <div id="lesson-actions"></div><details id="lesson-answer"><summary>查看解释</summary><p></p></details>
+          </section>
+          <section id="thermal-guide" class="panel" hidden>
+            <h2><i data-icon="flow"></i>追踪火电流程</h2><div id="routes" aria-label="观察路径"></div><div id="stations" aria-label="依次点选设备"></div><p id="route-note"></p>
+          </section>
+          <section id="chain-panel" class="panel chain-panel" hidden><h2><i data-icon="flow"></i>能量转化</h2><div id="chain"></div><p id="plant-summary"></p></section>
+        </div>
+        <aside class="inspector">
+          <section class="panel" id="station-card" hidden><div class="station-kicker"><i data-icon="layers"></i><span id="station-region"></span></div><h2 id="station-heading"></h2><p id="station-description"></p><ul id="station-facts"></ul><details id="station-references"><summary>资料与建模比例</summary><p id="station-scale"></p><div id="station-links"></div></details></section>
+          <section class="panel observe"><div class="section-head"><h2><i data-icon="layers"></i>部件观察</h2><span id="count" class="small-data"></span></div>
+            <div id="parts" aria-label="部件列表"></div><div class="description" aria-live="polite"><div class="detail-title"><span class="stub"></span><h3 id="part-name"></h3><button id="focus-part">部件特写</button></div><p id="part-role"></p><p id="part-detail"></p><button id="part-action" hidden></button></div>
+          </section>
+          <section class="panel options" id="options"><h2><i data-icon="tune"></i>电路与磁场</h2>
+            <svg id="circuit-diagram" viewBox="0 0 270 98" role="img" aria-label="线圈经滑环、电刷接入由开关和灯泡组成的串联电路">
+              <g fill="none" stroke="#35576d" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M42 34V18H102 M137 18H216V34 M216 64V79H42V64"/>
+                <circle cx="42" cy="49" r="15"/><path d="M32 49q5-11 10 0t10 0"/>
+                <circle id="circuit-bulb" cx="216" cy="49" r="15"/><path d="m206 39 20 20m0-20-20 20"/>
+                <circle cx="102" cy="18" r="2" fill="white"/><circle cx="137" cy="18" r="2" fill="white"/><path id="circuit-switch" d="M104 18H135"/>
+              </g>
+              <path id="diagram-dots" d="M42 34V18H216V34 M216 64V79H42V64" fill="none" stroke="#56cec9" stroke-width="3.4" stroke-linecap="round" stroke-dasharray=".1 7.9"/>
+              <path id="circuit-arrow" d="m-6 -5 11 5-11 5z" fill="#a8600a" transform="translate(173 18)"/>
+              <g fill="#364f62" font-size="11" text-anchor="middle"><text x="42" y="95">发电机</text><text x="121" y="39">开关</text><text x="216" y="95">灯泡</text></g>
+            </svg>
+            <label><span>显示磁场方向</span><input id="field" type="checkbox" role="switch"><i class="switch"></i></label>
+            <label><span>对调 N、S 磁极</span><input id="flip-field" type="checkbox" role="switch"><i class="switch"></i></label>
+            <label><span>闭合外电路</span><input id="closed" type="checkbox" role="switch" checked><i class="switch"></i></label>
+            <div class="current"><span>感应电流 <small>相对值</small></span><output id="current">0.00</output></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <dialog id="guide"><header><h2>实验说明</h2><button class="square" id="close-notes" aria-label="关闭说明"><i data-icon="close"></i></button></header>
+    <h3>从摇柄到灯丝</h3><p>拖住立体模型的摇柄绕轴转圈，或按住“正摇”“反摇”。手摇模式由摇动的方向和速度决定电压。模型忽略自由滑行，停手即停转。断开外电路再摇，比较电压、电流和灯丝。</p>
+    <h3>比较两种电流方向</h3><p>沿导线移动的亮点表示约定的电流方向，点速采用教学比例。切到“匀速演示”，保持外电路闭合。在 90° 处切换正转和反转，观察点列换向。再保持转向不变，比较 90° 和 270°，看看交流电怎样在一周内换向。</p>
+    <h3>从实站走到用电端</h3><p>先在“实站全景”找到厂房，再点“原位透视”。屋顶、坝体或机壳变透明，设备保留在原位置。点“放大此处”查看内部构造，用左右按钮沿发电过程观察。进入“电网去向”，可以继续追踪电能怎样到达居民小区、学校或工厂。</p>
+    <h3>模型与读数</h3><p>装置采用教学比例，线径、环间距、设备间距及演示转速为便于观察而调整。交流发电机使用匀强磁场、单匝线圈和纯电阻负载的理想模型。0° 时线圈平面垂直于磁场。电压、电流分别以 1× 转速下各自的峰值为单位。暂停表示定格观察，保留该时刻的读数。</p>
+    <p>发电厂模型呈现代表性设备和主要流程，管线经过简化。大型汽轮发电机通常让磁极旋转，从固定线圈引出电能。</p>
+    <p>以电流从 a 到 b、经外电路到 c，再经 d 回到 a 为正向。手摇曲线记录最近六秒的感应电压；松手后保留记录。匀速演示的曲线以转角为横轴，1× 对应演示装置每四秒转一周。灯泡亮度按瞬时电功率示意，实际灯丝升温和降温需要时间。</p>
+    <h3>教学依据</h3><p>人教版九年级物理全一册，第 169 页图 20.6-6“交流发电机的原理”，第 170 页的大型发电机介绍，第 192 页“燃煤发电的清洁技术”。</p><div id="refs"></div>
+  </dialog>
+  <script src="./app.bundle.js" defer onerror="document.getElementById('load-status').textContent='实验程序未能载入，请恢复网络后刷新页面。'"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+#station-views,#targets{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid #c6d8e1;border-radius:8px;background:#edf5f9}
+#station-views button,#targets button,#grid-steps button,#part-action{border:1px solid transparent;border-radius:5px;padding:5px 10px;background:transparent;color:#344f60;font:600 12px/1.4 var(--sans);white-space:nowrap}
+#station-views button[aria-pressed=true],#targets button[aria-pressed=true]{color:#075f8f;background:white;border-color:#9fc4da;box-shadow:0 1px 3px #23445d12}
+#station-card{padding:14px 15px}.station-kicker{display:flex;align-items:center;gap:6px;color:#326d79;font-size:11px}.station-kicker svg{width:15px;height:15px}
+#station-heading{margin:6px 0 7px;font-size:18px;line-height:1.45}
+#station-description,#station-facts,#station-scale,#grid-guide p{color:#425c6e;font-size:12px;line-height:1.75}
+#station-facts{padding-left:17px;margin:7px 0}#station-facts li::marker{color:#4d8799}#station-card details{border-top:1px solid var(--line);padding-top:6px;margin-top:8px}#station-card summary{color:#176691;font-size:12px;cursor:pointer}
+#station-links a{display:block;text-decoration:underline;text-underline-offset:2px;font-size:11px;color:#17658c;margin:3px 0}
+#destination-bar{padding:7px 13px;display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);font-size:12px;background:#fafdfd}#end-use{margin-left:auto;font-weight:500;color:#355b69}#grid-guide{padding:15px 18px}#grid-steps{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:10px 0}
+#grid-steps button,#part-action{border-color:#c1d6df;background:#f4f8fa;color:#1b546e}#grid-steps button[aria-pressed=true]{border-color:#cf9c57;background:#fff4df;color:#875114}#grid-steps i{color:#81909b;font-style:normal}#part-action{margin-top:9px}
+#map-pins{position:absolute;inset:0;pointer-events:none;z-index:1}.map-pin{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:600 10px/1.25 var(--mono);min-width:19px;height:19px;padding:0 3px;color:#183e50;background:#fffffff2;border:1px solid #568b9f;border-radius:10px;box-shadow:0 1px 4px #14273932}.map-pin:hover{background:#175f80;color:white}
+body[data-station-layer=grid] .map-pin{color:#6e430e;border-color:#bd8b43}
+@media(max-width:670px){body[data-drive=plant] .stage-head h2{display:none}#station-views button,#targets button{padding:5px 6px;font-size:11px}#station-card{order:1}#destination-bar{gap:5px;padding:5px 8px}#end-use{font-size:10px}#station-heading{font-size:16px}.map-pin{min-width:17px;height:17px}}
+@media(orientation:landscape) and (max-height:500px){#station-views button,#targets button{padding:2px 6px}#station-views,#targets{padding:1px}#destination-bar{padding:2px 5px}body[data-station-layer=grid] #viewport{height:calc(100svh - 192px)}}
+#inside-guide{display:flex;align-items:center;gap:6px;padding:6px 12px;border-top:1px solid var(--line);background:#f5fafb;color:#234b59}
+#inside-guide[hidden]{display:none}
+#inside-guide button{min-width:30px;min-height:29px;border:1px solid #bdd1d8;border-radius:5px;background:white;color:#17658c;font:600 17px/1 var(--sans);cursor:pointer}
+#inside-guide button:disabled{opacity:.35;cursor:default}
+#inside-guide #inside-focus{margin-left:auto;padding:4px 9px;font-size:12px}
+#inside-step{font:600 12px/1.4 var(--sans)}
+#wire-direction{border-left:1px solid #c5d5dd;padding-left:7px;color:#795417}
+@media (pointer:coarse), (max-width:670px) {
+  .topbar{min-height:48px}
+  .brand,.notes,.scenario,.part,.view-tools button,.controls button,.speed select,
+  #generator-mode button,#station-views button,#targets button,#inside-guide button,
+  #lesson-tabs button,#lesson-actions button,#grid-steps button,#routes button,#stations button,#part-action,
+  #focus-part,.options label,#manual-stats label,.phase input,#touch-detail .square {
+    min-height:44px;
+    min-width:44px;
+  }
+  .phase span,.phase small,#manual-stats > div:nth-child(2) small{display:inline}
+  #targets,#generator-mode,#station-views{gap:2px}
+  #scenarios{padding:6px}
+  #focus-part,.view-tools button{padding-inline:6px}
+  #viewport{scroll-margin-top:6px}
+}
