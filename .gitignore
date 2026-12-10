@@ -5,3 +5,4 @@ Desktop.ini
 node_modules/
 *.soundlab
 outputs/sound-lab/
+outputs/motion-lab/

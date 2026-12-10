@@ -1,0 +1,19 @@
+/* Shared by the catalogue and new experiments. */
+:root {
+  color-scheme: light;
+  --paper: #f8f7f2;
+  --surface: #fffefa;
+  --ink: #202b2c;
+  --muted: #56625f;
+  --rule: #d5d8cd;
+  --accent: #ab4328;
+  --accent-hover: #89341e;
+  --focus: #11628a;
+  --phys: #23685b;
+  --math: #6a4d94;
+  --radius: 12px;
+  --sans: "Inter","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --serif: "Noto Serif SC","Songti SC","STZhongsong","SimSun",serif;
+  --mono: "IBM Plex Mono",Consolas,"Courier New",monospace;
+}
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }

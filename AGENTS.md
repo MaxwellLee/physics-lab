@@ -1,8 +1,8 @@
-# Physics Lab repository guidance
+# Wanxiang Lab repository guidance
 
 ## Purpose
 
-This repository contains browser-based physics demonstrations for classroom use. Accuracy and teaching clarity take priority over decorative effects.
+This repository contains browser-based multidisciplinary classroom experiments for classroom use. Accuracy and teaching clarity take priority over decorative effects.
 
 ## Structure
 
@@ -13,9 +13,8 @@ This repository contains browser-based physics demonstrations for classroom use.
 
 ## Visual system
 
-- Reuse the deep-space background, restrained cyan accents, fine borders, compact data labels, and low-intensity glow established by the eclipse experiment.
-- Prefer a modern scientific-instrument feel. Avoid excessive neon, glitch effects, decorative animation, or crowded panels.
-- Preserve the same control vocabulary across experiments: scenario selection, play/pause, speed, reset, view change, and explanatory notes.
+- Follow [the series design standard](DESIGN.md) for the catalogue and new experiments. Import the shared light-theme tokens from `assets/series.css`.
+- Keep subject-specific colors and dark astronomical scenes inside scientific figures. Use the shared light page, navigation, focus treatment and control vocabulary around them.
 
 ## Physics accuracy
 
