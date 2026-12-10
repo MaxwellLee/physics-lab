@@ -2,22 +2,17 @@
   const cards = [...document.querySelectorAll(".card")];
   const filters = document.getElementById("filters");
   const result = document.getElementById("result");
-  const motion = document.getElementById("motion");
-  const icon = document.getElementById("motion-icon");
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
   const visible = new Set();
-  let animate = !preference.matches;
 
   function updateCover(card) {
     const img = card.querySelector(".visual");
-    const play = animate && !document.hidden && !card.hidden && visible.has(card);
+    const play = !preference.matches && !document.hidden && !card.hidden && visible.has(card);
     const src = play && img.dataset.loop ? img.dataset.loop : img.dataset.still;
     if (img.getAttribute("src") !== src) img.src = src;
   }
 
-  function updateMotion() {
-    motion.querySelector("span").textContent = animate ? "暂停动图" : "播放动图";
-    icon.setAttribute("d", animate ? "M5 3h3v14H5zM12 3h3v14h-3z" : "M5 3l12 7-12 7z");
+  function updateCovers() {
     cards.forEach(updateCover);
   }
 
@@ -66,10 +61,55 @@
     });
     filters.append(button);
   }
-  motion.addEventListener("click", () => { animate = !animate; updateMotion(); });
-  preference.addEventListener("change", event => { animate = !event.matches; updateMotion(); });
-  document.addEventListener("visibilitychange", updateMotion);
-  updateMotion();
+  preference.addEventListener("change", updateCovers);
+  document.addEventListener("visibilitychange", updateCovers);
+  updateCovers();
   filters.hidden = false;
-  motion.hidden = false;
+
+  const audio = document.getElementById("soundtrack");
+  const toggle = document.getElementById("music-toggle");
+  const track = document.getElementById("music-track");
+  const status = document.getElementById("music-status");
+  audio.volume = 0.65;
+
+  function updatePlayer() {
+    const playing = !audio.paused && !audio.error;
+    const label = playing ? "关闭音乐" : "开启音乐";
+    toggle.querySelector("span").textContent = label;
+    toggle.title = label;
+    toggle.classList.toggle("is-playing", playing);
+  }
+
+  function reportFailure() {
+    status.textContent = "播放失败，请重试或换一首。";
+    updatePlayer();
+  }
+
+  function playSelected() {
+    const selected = track.value;
+    status.textContent = "";
+    if (audio.getAttribute("src") !== selected || audio.error) audio.src = selected;
+    audio.play().catch(error => {
+      if (error.name !== "AbortError" && track.value === selected) reportFailure();
+    });
+    updatePlayer();
+  }
+
+  toggle.addEventListener("click", () => {
+    if (audio.paused || audio.error) playSelected();
+    else audio.pause();
+  });
+  track.addEventListener("change", () => {
+    status.textContent = "";
+    if (!audio.paused && !audio.error) playSelected();
+    else if (audio.hasAttribute("src")) {
+      audio.removeAttribute("src");
+      audio.load();
+    }
+  });
+  audio.addEventListener("play", updatePlayer);
+  audio.addEventListener("pause", updatePlayer);
+  audio.addEventListener("error", reportFailure);
+  window.addEventListener("pagehide", () => audio.pause());
+  document.getElementById("music-player").hidden = false;
 })();

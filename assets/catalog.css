@@ -15,17 +15,24 @@ button:disabled { cursor: default; }
 .brand-en { display: block; margin-top: 2px; font: 10px/1.15 var(--mono); letter-spacing: .18em; color: var(--muted); }
 .tools { gap: clamp(16px,3vw,44px); font-size: 14px; font-weight: 550; }
 .tools a { padding-block: 9px; border-bottom: 2px solid var(--accent); }
-.motion-toggle { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; padding: 3px 0 3px 10px; background: transparent; color: var(--muted); line-height: 1.2; }
-.motion-toggle svg { width: 17px; height: 17px; }
-.motion-toggle:hover, .tools a:hover, .plate-caption:hover { color: var(--accent); }
+.music-player { position: relative; display: inline-flex; align-items: center; border: 1px solid var(--rule); border-radius: 24px; background: var(--surface); }
+.music-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 13px; min-width: 44px; min-height: 44px; border: 0; border-radius: 22px 0 0 22px; background: transparent; }
+.music-toggle svg { width: 19px; height: 19px; }
+.music-toggle .speaker-on, .music-toggle.is-playing .speaker-off { display: none; }
+.music-toggle.is-playing .speaker-on { display: inline; }
+.music-toggle.is-playing, .music-toggle:hover, .track-picker:hover, .tools a:hover, .plate-caption:hover { color: var(--accent); }
+.track-picker { position: relative; display: flex; align-items: center; }
+.track-picker::before { content: ""; height: 18px; border-left: 1px solid var(--rule); }
+.track-picker select { appearance: none; cursor: pointer; min-height: 44px; padding: 4px 30px 4px 12px; border: 0; border-radius: 0 22px 22px 0; background: transparent; color: inherit; font: inherit; }
+.track-picker svg { pointer-events: none; position: absolute; right: 12px; width: 10px; }
+.music-status:not(:empty) { position: absolute; z-index: 3; top: calc(100% + 6px); right: 0; width: max-content; max-width: 210px; border: 1px solid var(--rule); border-radius: 8px; padding: 7px 11px; color: var(--ink); background: var(--surface); font-size: 12px; }
 .hero { display: grid; grid-template-columns: 0.95fr 1.05fr; align-items: center; gap: 1.5vw; min-height: clamp(350px,27vw,410px); padding-block: 18px; }
 .hero-copy { position: relative; z-index: 1; }
 .edition { display: flex; gap: 9px; align-items: center; margin: 0 0 15px; font-size: 13px; font-weight: 650; letter-spacing: .13em; color: var(--accent); }
 .edition::before { content: ""; width: 25px; height: 2px; background: currentColor; }
 h1,h2,h3,p,figure { margin: 0; }
 h1 { font: 720 clamp(48px,5.4vw,86px)/1.13 var(--serif); letter-spacing: -.055em; }
-h1 span { display: block; }
-h1 em { font-style: normal; color: var(--accent); }
+h1 span { display: block; white-space: nowrap; }
 .intro { margin-top: 17px; font-size: clamp(14px,1.15vw,17px); color: var(--muted); letter-spacing: .015em; }
 .hero-actions { margin-top: 22px; }
 .browse { background: var(--ink); color: #fffefa; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 25px; border-radius: 24px; padding: 10px 19px; min-height: 44px; }
@@ -80,8 +87,8 @@ h3 { margin-right: 34px; font-size: clamp(19px,1.5vw,24px); font-weight: 680; le
   .tools a { display: none; }
   .hero { grid-template-columns: 1fr; gap: 0; padding-block: 26px 14px; }
   .edition { margin-bottom: 11px; font-size: 12px; }
-  h1 { font-size: clamp(40px,9vw,54px); }
-  h1 span { display: inline; }
+  h1 { font-size: clamp(32px,9vw,54px); }
+  h1 span { display: inline-block; }
   .intro { margin-top: 12px; max-width: 28em; font-size: 14px; text-wrap: balance; }
   .hero-actions { margin-top: 15px; }
   .graphic { margin: 0; }
@@ -94,5 +101,12 @@ h3 { margin-right: 34px; font-size: clamp(19px,1.5vw,24px); font-weight: 680; le
   .grid { grid-template-columns: 1fr; gap: 16px; }
   .card-body { padding: 14px 17px 16px; }
   .open-arrow { right: 16px; top: 28px; }
+}
+@media (max-width: 480px) {
+  .head-inner { gap: 6px; }
+  .music-toggle { padding-inline: 8px; }
+  .music-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .track-picker select { padding-inline: 8px 23px; }
+  .track-picker svg { right: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

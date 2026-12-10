@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f7f2">
   <meta name="description" content="万象实验室是可直接操作的跨学科互动实验集。从运动、声音到函数，改变一个条件，看看会发生什么。">
-  <title>万象实验室 · 动手，看见规律。</title>
+  <title>万象实验室 · 自己动手 丰衣足食</title>
   <link rel="icon" href="./assets/wanxiang-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/catalog.css">
   <script defer src="./assets/catalog.js"></script>
@@ -20,10 +20,27 @@
       </a>
       <nav class="tools" aria-label="主页导航">
         <a href="#catalog">实验目录</a>
-        <button id="motion" class="motion-toggle" hidden type="button">
-          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path id="motion-icon" d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg>
-          <span>暂停动图</span>
-        </button>
+        <div class="music-player" id="music-player" role="group" aria-label="首页配乐" hidden>
+          <button class="music-toggle" id="music-toggle" type="button" title="开启音乐">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9h4l5-4v14l-5-4H3z"/>
+              <path class="speaker-off" d="m16 9 6 6m0-6-6 6"/>
+              <path class="speaker-on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+            </svg>
+            <span>开启音乐</span>
+          </button>
+          <label class="track-picker">
+            <span class="sr-only">选择背景音乐</span>
+            <select id="music-track">
+              <option value="./assets/music/gravity-gate.mp3">引力之门</option>
+              <option value="./assets/music/far-star-tides.mp3">远星潮汐</option>
+              <option value="./assets/music/orbital-dawn.mp3">轨道曙光</option>
+            </select>
+            <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m2 2 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </label>
+          <audio id="soundtrack" preload="none" loop></audio>
+          <span class="music-status" id="music-status" role="status"></span>
+        </div>
       </nav>
     </div>
   </header>
@@ -31,7 +48,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="edition">跨学科互动实验集</p>
-        <h1 id="hero-title"><span>动手，</span><span>看见规律<em>。</em></span></h1>
+        <h1 id="hero-title"><span>自己动手</span> <span>丰衣足食</span></h1>
         <p class="intro">从运动、声音到函数，改变一个条件，看看会发生什么。</p>
         <div class="hero-actions"><a class="browse" href="#catalog">浏览实验 <span aria-hidden="true">↓</span></a></div>
       </div>
